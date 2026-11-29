@@ -502,3 +502,113 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** el resto de DB-02 sigue desde DB-02b (ejemplos del maquetado, alertas, noticias, demo completa). Al final, borrar a mano los archivos viejos de color de `media/` y dar crédito a los autores de las fotos en la Wiki.
 - **PR:** pendiente
 - **IA usada:** Claude Code — para buscar y bajar las fotos, escribir la función, el seed y los tests, y probar el CRUD en el navegador contra el back local.
+
+## 2026-11-27 — Prueba de punta a punta y back listo para producción (CR-04a)
+
+- **Tarjeta:** #176 (CR-04a, sub-tarjeta de la épica #42, CR-04)
+- **Rama:** feature/cr04-176-back-produccion
+- **Área:** devops, back, test, docs
+- **Qué hice:**
+  - Prueba de punta a punta de `develop` como usuario (sin sesión, miembro, refugio, staff y admin) en 375px: todo anduvo. Los únicos errores de consola son 404 de páginas del menú que todavía no existen.
+  - Dividí la épica CR-04 (#42) en tres sub-tarjetas: back listo para producción (#176), fotos en Cloudinary (#177) y publicación en Render y Vercel (#178).
+  - Back listo para Render: `gunicorn`, `whitenoise` para los estilos del admin y de Swagger, PostgreSQL por `DATABASE_URL`, protecciones de HTTPS con `DJANGO_SECURE_HTTPS` y la dirección de Render sumada sola a los hosts permitidos.
+  - Imagen de producción `backend/Dockerfile.prod` y `backend/start.sh` (migraciones, seed opcional y gunicorn).
+  - Opción `--allow-production` en el seed para cargar los usuarios de prueba en la demo publicada.
+  - Tests de la configuración y del seed, `.env.example` y README (sección "Deploy del back (Render)").
+- **Decisiones tomadas:**
+  - Front en Vercel, back en Render (con Docker) y base PostgreSQL de Render: alcanza para que el profesor lo controle, aunque la base gratis vence a los 30 días.
+  - HTTPS con una variable propia y no con `DJANGO_DEBUG`, porque el CI corre con `DEBUG=False` y por http.
+  - Migraciones y seed en el arranque, porque el plan gratis de Render no tiene consola ni paso previo al deploy.
+  - Fotos en Cloudinary (#177), porque Render borra los archivos del servidor en cada reinicio.
+- **Problemas y cómo los resolví:**
+  - El seed se negaba a correr con `DEBUG=False`: agregué `--allow-production`, que solo usa `start.sh`; sin la opción sigue protegido.
+  - WhiteNoise avisaba en los tests que no existe `staticfiles/`: filtré ese aviso en pytest.
+  - No pude armar la imagen de Docker porque Docker Desktop estaba cerrado; probé con `runserver` y `DEBUG=False` que el admin, Swagger y la API responden y los estilos salen comprimidos. `check --deploy` solo deja dos avisos de HSTS que no aplican a `onrender.com`.
+- **Pendiente:** PR de #176; crear la cuenta de Cloudinary y hacer #177; publicar y probar en línea (#178).
+- **PR:** pendiente
+- **IA usada:** Claude Code — para la prueba de punta a punta en el navegador, proponer la división de la épica, escribir la configuración de producción, los tests y la documentación.
+
+## 2026-11-27 — Fotos en Cloudinary (CR-04b)
+
+- **Tarjeta:** #177 (CR-04b, sub-tarjeta de la épica #42, CR-04)
+- **Rama:** feature/cr04-177-fotos-cloudinary
+- **Área:** devops, back, test, docs
+- **Qué hice:**
+  - Con `CLOUDINARY_URL`, las fotos subidas y las del seed se guardan en Cloudinary con `django-cloudinary-storage`; sin la variable siguen en `backend/media/`. La API devuelve la dirección de Cloudinary y el front no necesitó cambios (ya muestra fotos de cualquier dirección).
+  - Los tests nunca suben a Cloudinary, aunque el `.env` tenga la variable.
+  - Tests: la configuración elige Cloudinary solo con la variable, y el seed no vuelve a subir fotos al correr de nuevo (Cloudinary las guarda sin extensión y con un sufijo al azar).
+  - Probé la imagen de producción de CR-04a con Docker y PostgreSQL: migraciones, seed, gunicorn, admin con estilos, login y redirección a https. Después, con mi cuenta de Cloudinary: el seed subió las 10 fotos, al reiniciar no las volvió a subir, las direcciones abren y una foto subida desde la API también fue a Cloudinary.
+  - `.env.example` y README al día.
+- **Decisiones tomadas:**
+  - `django-cloudinary-storage` en lugar de un almacenamiento propio: es el paquete de uso común y alcanzó sin cambios.
+  - La clave de Cloudinary nunca pasa por el chat: la cargué en el `.env` con un comando que la pide en la terminal.
+- **Problemas y cómo los resolví:** la primera vez la línea de `CLOUDINARY_URL` quedó con un espacio antes del nombre de la nube; lo saqué y la conexión respondió bien.
+- **Pendiente:** PR de #177; publicar en Render y Vercel y probar en línea (#178).
+- **PR:** pendiente
+- **IA usada:** Claude Code — para elegir el paquete, escribir la configuración y los tests, y probar la imagen de producción con PostgreSQL y Cloudinary.
+
+## 2026-11-27 — Versión v0.2 y app publicada en Render y Vercel (CR-04c)
+
+- **Tarjeta:** #178 (CR-04c, sub-tarjeta de la épica #42, CR-04); versión v0.2 en #67 (GE-01)
+- **Rama:** feature/cr04-178-publicacion (y feature/ge01-67-version-v02 para el README de la versión)
+- **Área:** devops, docs
+- **Qué hice:**
+  - Saqué la versión **v0.2**: README (PR #181), PR `develop` → `main` (#182), etiqueta `v0.2`, Release "v0.2 — Adopción" y cierre del hito.
+  - Back en Render desde `main` (Docker con `Dockerfile.prod`, región Virginia, plan Free) con PostgreSQL de Render y fotos en Cloudinary: <https://callejeros-api.onrender.com>.
+  - Front en Vercel desde `main`, con `NEXT_PUBLIC_API_URL` y `MOCK_VERIFICATION_CODE`: <https://callejeros-app.vercel.app>. CORS del back limitado a esa dirección.
+  - Prueba en línea sin sesión en 375px: inicio, catálogo (pestañas, Adoptados, buscador, Limpiar Filtros), fotos desde Cloudinary, ficha, "Iniciá sesión para continuar" en favoritos y adoptar, y validaciones de registro y recupero. API, Swagger y admin responden; http redirige a https.
+  - README: direcciones publicadas, sección "Publicación en línea", deploy del front en Vercel y versión actual v0.2.
+- **Decisiones tomadas:**
+  - Render y Vercel publican `main`, que solo recibe versiones cerradas; por eso saqué la v0.2 antes de publicar.
+  - Las variables del front en Vercel son de tipo *Config*: `NEXT_PUBLIC_API_URL` se ve en el navegador y no es secreta.
+  - Las claves se cargaron en Render copiándolas al portapapeles con comandos, sin escribirlas en el chat ni en el código.
+- **Problemas y cómo los resolví:**
+  - Un primer servicio de Render había quedado en Oregon con datos incompletos; lo borré y lo creé en Virginia, la región de la base.
+  - El buscador de "Dockerfile Path" de Render no listaba `Dockerfile.prod` porque guardaba los archivos de antes del merge; se escribe a mano.
+  - En una captura se vieron claves de producción: cambiar `DJANGO_SECRET_KEY` y la clave de Cloudinary.
+- **Pendiente:** probar con sesión en línea (miembro, refugio, staff y admin), pasarle al profesor las direcciones y la contraseña de las cuentas de prueba, y cerrar la épica #42. La base gratis de Render vence a los 30 días.
+- **PR:** pendiente
+- **IA usada:** Claude Code — para sacar la versión, guiar la configuración de Render y Vercel paso a paso, verificar el back y el front publicados y actualizar el README.
+
+## 2026-11-27 — README como portada y documentación técnica en docs/
+
+- **Tarjeta:** #67 (GE-01)
+- **Rama:** feature/ge01-67-readme-profesional
+- **Área:** docs
+- **Qué hice:**
+  - Reorganicé el README como portada de un proyecto profesional: pasó de 772 a unas 220 líneas.
+  - Arriba: insignias de CI y versión, y los enlaces a la app publicada, Swagger, la Wiki, el maquetado y el tablero.
+  - Secciones: funcionalidades con su estado, tecnologías, arquitectura con diagrama, inicio rápido con Docker, tests, variables de entorno, tabla compacta de endpoints, vista general de la base, publicación, documentación, versiones, flujo de trabajo y equipo.
+  - Moví el detalle sin perder contenido a `docs/desarrollo.md`, `docs/api.md`, `docs/base-de-datos.md` y `docs/deploy.md`. Sumé `docs/arquitectura.md` (nuevo, a partir de la Wiki) y `CONTRIBUTING.md` con el flujo de trabajo.
+- **Decisiones tomadas:**
+  - El detalle técnico va en `docs/` del repo y no en la Wiki: cambia junto con el código, se revisa en el mismo PR y sigue a cada versión. La Wiki queda para lo narrativo y va a enlazar a `docs/`.
+  - Quedan a la vista en el README la vista general de la base, las variables de entorno y los endpoints.
+  - Sin licencia y sin mencionar `docs/bitacora/`, que no va a estar en el proyecto final.
+- **Problemas y cómo los resolví:**
+  - El inicio rápido viejo no corría `migrate` antes del `seed`; lo agregué.
+  - Revisé con un script que no haya enlaces internos rotos, y comparé la tabla de endpoints con las rutas del back.
+  - Vi el resultado renderizado como en GitHub, con los diagramas, antes de commitear.
+- **Pendiente:** actualizar y reordenar la Wiki (enlazar `docs/`, versión v0.2 y publicación). Ajustar las reglas 8 y 17 en el `AGENTS.md` de Ulises y Leandro (el archivo no está en el repo).
+- **PR:** pendiente
+- **IA usada:** Claude Code — para analizar el README y la Wiki, proponer la estructura, mover el contenido, verificar los enlaces y armar la vista previa.
+
+## 2026-11-27 — Wiki actualizada a la v0.2 y cuentas de la demo
+
+- **Tarjeta:** #67 (GE-01)
+- **Rama:** feature/ge01-67-cuentas-demo (la Wiki se sube directo, sin PR)
+- **Área:** docs
+- **Qué hice:**
+  - Actualicé la Wiki a la v0.2. Menú en dos bloques: "El proyecto" (Versiones, Cómo trabajamos, Bitácora de progreso, Tecnologías y Cierre) y "Documentación técnica".
+  - Siete páginas cortas de documentación técnica (Arquitectura, Desarrollo local, API, Swagger, Base de datos, Deploy y Cómo contribuir), cada una con una explicación breve y el enlace al documento de `docs/` del repo.
+  - Inicio con los enlaces a la app publicada y el estado de cada módulo; Versiones con la v0.2; la vieja "Arquitectura" pasó a "Tecnologías", sumando Render, Vercel, Cloudinary y PostgreSQL; Cierre y pie de página al día.
+  - "Cómo trabajamos" y "Bitácora de progreso" de la v0.2: tarjeta por tarjeta, con las decisiones y los problemas de cada épica, a partir de las bitácoras de los tres.
+  - Una captura por tarjeta: sumé las de FR-06, FR-08, FR-10, BK-15 y la app publicada (sacadas de `develop` en local, con los datos de prueba), el tablero Kanban y el diagrama general para DB-01. Las copié también a `docs/capturas/` con su descripción en el LEEME.
+  - Cuentas de la demo (los 4 roles y su contraseña) en el README, en `docs/deploy.md` y en la página Deploy de la Wiki.
+- **Decisiones tomadas:**
+  - El detalle técnico sigue en `docs/` y la Wiki lo enlaza con páginas cortas, para no duplicarlo.
+  - Las capturas de la base las saco yo desde VS Code o DBeaver: DB-02a queda sin foto hasta entonces.
+  - Publicar la contraseña de la demo: son datos de prueba, todo es baja lógica y el `seed` restaura las cuentas en cada arranque del back.
+- **Problemas y cómo los resolví:** los enlaces de la Wiki a `docs/` apuntan a `develop`, porque `docs/` todavía no está en `main`; se pueden pasar a `main` con la v0.3.
+- **Pendiente:** captura de la base para DB-02a; mandar el correo al profesor con los enlaces.
+- **PR:** #185
+- **IA usada:** Claude Code — para revisar la Wiki, sacar las capturas, verificar los enlaces y redactar el borrador del correo.
