@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 from apps.alerts.models import Alert
 from apps.alerts.serializers import (
     AlertCreateSerializer,
+    AlertHideSerializer,
     AlertMapMarkerSerializer,
     AlertModerationSerializer,
     AlertSerializer,
@@ -28,6 +29,7 @@ from apps.alerts.services import (
     get_my_alerts_queryset,
     get_public_alerts_queryset,
     get_visible_alert_or_404,
+    hide_alert,
     resolve_alert,
     update_alert,
 )
@@ -368,3 +370,41 @@ class AlertModerationQueueView(APIView):
         page = paginator.paginate_queryset(alerts, request, view=self)
         serializer = AlertModerationSerializer(page, many=True, context={"request": request})
         return paginator.get_paginated_response(serializer.data)
+
+
+class AlertHideView(APIView):
+    """POST /api/alerts/{id}/hide/ — Staff o Admin ocultan una alerta con motivo."""
+
+    permission_classes = (IsStaffOrAdmin,)
+
+    @extend_schema(
+        operation_id="alerts_hide",
+        tags=[ALERTS_TAG],
+        summary="Ocultar una alerta (moderación)",
+        description=(
+            "Oculta una alerta (`is_hidden=True`) y guarda quién (`hidden_by`), cuándo "
+            "(`hidden_at`) y el motivo (`hidden_reason`). `reason` es opcional: si llega vacío "
+            "se guarda un motivo genérico. Sale del listado, del mapa y de la ficha pública; el "
+            'autor la sigue viendo en "Mis alertas" con el motivo. Ocultar es final; se puede '
+            "ocultar también una alerta resuelta. Una ya oculta responde `400`. "
+            "Permiso: Staff o Admin (`IsStaffOrAdmin`)."
+        ),
+        request=AlertHideSerializer,
+        responses={
+            200: AlertModerationSerializer,
+            400: OpenApiResponse(description="La alerta ya está oculta o el motivo es muy largo."),
+            401: OpenApiResponse(description="Sin token Bearer válido o cuenta inactiva."),
+            403: OpenApiResponse(description="No es Staff ni Admin."),
+            404: OpenApiResponse(description="Alerta inexistente o borrada."),
+        },
+    )
+    def post(self, request: Request, alert_id: int) -> Response:
+        alert = get_visible_alert_or_404(alert_id=alert_id, viewer=request.user)
+        serializer = AlertHideSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        alert = hide_alert(
+            alert=alert,
+            actor=request.user,
+            reason=serializer.validated_data["reason"],
+        )
+        return Response(AlertModerationSerializer(alert, context={"request": request}).data)

@@ -215,3 +215,14 @@ class PaginatedAlertModerationSerializer(serializers.Serializer):
     next = serializers.URLField(allow_null=True, read_only=True)
     previous = serializers.URLField(allow_null=True, read_only=True)
     results = AlertModerationSerializer(many=True, read_only=True)
+
+
+class AlertHideSerializer(serializers.Serializer):
+    """Motivo opcional para ocultar una alerta (si viene vacío se guarda uno genérico)."""
+
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Motivo para el autor (opcional, hasta 255 caracteres).",
+    )

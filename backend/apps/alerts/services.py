@@ -450,3 +450,47 @@ def get_moderation_queryset(
     if is_hidden is not None:
         queryset = queryset.filter(is_hidden=is_hidden)
     return queryset.order_by("-created_at", "-id")
+
+
+MAX_HIDDEN_REASON_LENGTH = Alert._meta.get_field("hidden_reason").max_length
+ALREADY_HIDDEN_ERROR = "La alerta ya está oculta."
+HIDDEN_REASON_TOO_LONG_ERROR = (
+    f"El motivo no puede superar los {MAX_HIDDEN_REASON_LENGTH} caracteres."
+)
+# Genérico a propósito (como el rechazo de una mascota): no se le dan explicaciones a quien
+# publica contenido malicioso.
+DEFAULT_HIDDEN_REASON = (
+    "Tu alerta fue ocultada porque no cumple con las pautas de Callejeros Río Cuarto."
+)
+
+
+@transaction.atomic
+def hide_alert(*, alert: Alert, actor: User, reason: str = "") -> Alert:
+    """Staff o Admin ocultan una alerta (baja lógica de moderación). Ocultar es final.
+
+    Guarda quién, cuándo y el motivo; si no se escribe, se guarda uno genérico. La alerta
+    sale del listado, del mapa y de la ficha pública; su autor la sigue viendo en
+    "Mis alertas" con el motivo.
+    """
+    if not user_has_role(actor, MODERATOR_ROLES):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+    cleaned_reason = reason.strip() if isinstance(reason, str) else ""
+    if len(cleaned_reason) > MAX_HIDDEN_REASON_LENGTH:
+        raise ValidationError({"reason": [HIDDEN_REASON_TOO_LONG_ERROR]})
+
+    # Bloquea la fila: si dos personas de Staff la ocultan a la vez, la segunda recibe el error.
+    locked = Alert.objects.select_for_update().get(pk=alert.pk)
+    if not locked.is_active:
+        raise Http404
+    if locked.is_hidden:
+        raise ValidationError({"detail": [ALREADY_HIDDEN_ERROR]})
+
+    locked.is_hidden = True
+    locked.hidden_by = actor
+    locked.hidden_reason = cleaned_reason or DEFAULT_HIDDEN_REASON
+    locked.hidden_at = timezone.now()
+    locked.save(
+        update_fields=["is_hidden", "hidden_by", "hidden_reason", "hidden_at", "updated_at"]
+    )
+    return locked
