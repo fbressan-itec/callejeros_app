@@ -145,6 +145,8 @@ Documentación interactiva con Swagger: <https://callejeros-api.onrender.com/api
 | `GET /api/alerts/mine/` | Con sesión | Mis alertas, también las resueltas y las ocultas. |
 | `PATCH /api/alerts/{id}/` · `DELETE /api/alerts/{id}/` | Autor | Edita o borra (baja lógica) una alerta propia. |
 | `POST /api/alerts/{id}/resolve/` | Autor, Staff o Admin | Marca la alerta como resuelta. |
+| `GET /api/alerts/moderation/` | Staff o Admin | Todas las alertas, también las ocultas, para moderar. |
+| `POST /api/alerts/{id}/hide/` | Staff o Admin | Oculta una alerta con motivo. |
 
 ## Base de datos
 
