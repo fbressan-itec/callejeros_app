@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.alerts.models import COORDINATE_DECIMAL_PLACES, Alert
@@ -94,12 +95,20 @@ def _clean_coordinate(
     return rounded, None
 
 
-def _validate_alert_fields(data: dict[str, Any]) -> dict[str, Any]:
-    """Normaliza y valida las reglas de negocio de una alerta nueva."""
+def _validate_alert_fields(data: dict[str, Any], *, partial: bool = False) -> dict[str, Any]:
+    """Normaliza y valida las reglas de negocio de una alerta.
+
+    Con `partial=True` (al editar) valida solo los campos que llegan; los demás no cambian.
+    """
     cleaned: dict[str, Any] = {}
     errors: dict[str, list[str]] = {}
 
+    def should_check(field: str) -> bool:
+        return not partial or field in data
+
     for field, max_length, required_error, too_long_error in TEXT_FIELD_RULES:
+        if not should_check(field):
+            continue
         value = data.get(field)
         value = value.strip() if isinstance(value, str) else ""
         if not value:
@@ -108,18 +117,22 @@ def _validate_alert_fields(data: dict[str, Any]) -> dict[str, Any]:
             errors[field] = [too_long_error]
         cleaned[field] = value
 
-    if data.get("situation") not in Alert.Situation.values:
-        errors["situation"] = [SITUATION_INVALID_ERROR]
-    cleaned["situation"] = data.get("situation")
-
-    if data.get("species") not in Alert.Species.values:
-        errors["species"] = [SPECIES_INVALID_ERROR]
-    cleaned["species"] = data.get("species")
+    for field, choices, invalid_error in (
+        ("situation", Alert.Situation.values, SITUATION_INVALID_ERROR),
+        ("species", Alert.Species.values, SPECIES_INVALID_ERROR),
+    ):
+        if not should_check(field):
+            continue
+        if data.get(field) not in choices:
+            errors[field] = [invalid_error]
+        cleaned[field] = data.get(field)
 
     for field, limit, invalid_error in (
         ("latitude", LATITUDE_LIMIT, LATITUDE_INVALID_ERROR),
         ("longitude", LONGITUDE_LIMIT, LONGITUDE_INVALID_ERROR),
     ):
+        if not should_check(field):
+            continue
         rounded, error = _clean_coordinate(
             data.get(field),
             limit=limit,
@@ -251,3 +264,132 @@ def get_visible_alert_or_404(*, alert_id: int, viewer: Any) -> Alert:
         if not (is_author or user_has_role(viewer, MODERATOR_ROLES)):
             raise Http404
     return alert
+
+
+# -- Alertas propias (BK-09b) -----------------------------------------------------------
+
+
+def get_my_alerts_queryset(*, actor: User, status: str | None = None) -> QuerySet[Alert]:
+    """Lista "Mis alertas": las propias no borradas, de la más reciente a la más antigua.
+
+    Incluye las abiertas, las resueltas y las ocultas por Staff (el autor ve el motivo).
+    `status` filtra opcionalmente por `open` o `resolved`.
+    """
+    if not actor or not actor.is_authenticated or not actor.is_active:
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+    if status and status not in Alert.Status.values:
+        raise ValidationError({"status": [INVALID_STATUS_FILTER_ERROR]})
+
+    queryset = (
+        Alert.objects.active()
+        .filter(published_by=actor)
+        .select_related("published_by__role", "published_by__preferences")
+    )
+    if status:
+        queryset = queryset.filter(status=status)
+    return queryset.order_by("-created_at", "-id")
+
+
+NOT_AUTHOR_ERROR = "Solo quien publicó la alerta puede editarla o borrarla."
+RESOLVED_NOT_EDITABLE_ERROR = "Una alerta resuelta ya no se puede editar."
+HIDDEN_NOT_EDITABLE_ERROR = "Una alerta ocultada por Staff ya no se puede editar."
+
+EDITABLE_ALERT_FIELDS = frozenset(
+    {
+        "title",
+        "situation",
+        "species",
+        "location_text",
+        "latitude",
+        "longitude",
+        "description",
+        "contact_phone",
+    }
+)
+
+
+def _ensure_is_author(alert: Alert, actor: User) -> None:
+    """Editar y borrar son solo del autor (Staff modera ocultando, no editando)."""
+    if not actor or not actor.is_authenticated or not actor.is_active:
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+    if alert.published_by_id != actor.pk:
+        raise PermissionDenied(NOT_AUTHOR_ERROR)
+
+
+@transaction.atomic
+def update_alert(
+    *,
+    alert: Alert,
+    actor: User,
+    data: dict[str, Any],
+    photo: Any = None,
+) -> Alert:
+    """El autor edita su alerta: todo menos el estado. Sigue publicada, sin revisión.
+
+    Una alerta resuelta u oculta por Staff ya no se edita. Si llega una foto nueva,
+    reemplaza a la anterior.
+    """
+    _ensure_is_author(alert, actor)
+    locked = Alert.objects.select_for_update().get(pk=alert.pk)
+    if not locked.is_active:
+        raise Http404
+    if locked.is_hidden:
+        raise ValidationError({"detail": [HIDDEN_NOT_EDITABLE_ERROR]})
+    if locked.status == Alert.Status.RESOLVED:
+        raise ValidationError({"detail": [RESOLVED_NOT_EDITABLE_ERROR]})
+
+    editable = {key: value for key, value in data.items() if key in EDITABLE_ALERT_FIELDS}
+    cleaned = _validate_alert_fields(editable, partial=True)
+    if photo is not None:
+        cleaned["photo"] = _validate_photo(photo)
+
+    for field, value in cleaned.items():
+        setattr(locked, field, value)
+    locked.save(update_fields=[*cleaned, "updated_at"])
+    return locked
+
+
+@transaction.atomic
+def delete_alert(*, alert: Alert, actor: User) -> Alert:
+    """El autor borra su alerta con baja lógica (también si está resuelta u oculta)."""
+    _ensure_is_author(alert, actor)
+    alert.deactivate()
+    return alert
+
+
+# -- Resolver (BK-09b) ----------------------------------------------------------------------
+
+ALREADY_RESOLVED_ERROR = "La alerta ya está resuelta."
+HIDDEN_NOT_RESOLVABLE_ERROR = "Una alerta ocultada por Staff no se puede marcar como resuelta."
+
+
+def can_resolve_alert(*, alert: Alert, actor: Any) -> bool:
+    """La resuelven quien la publicó, Staff o Admin."""
+    if not actor or not getattr(actor, "is_authenticated", False) or not actor.is_active:
+        return False
+    return alert.published_by_id == actor.pk or user_has_role(actor, MODERATOR_ROLES)
+
+
+@transaction.atomic
+def resolve_alert(*, alert: Alert, actor: User) -> Alert:
+    """Marca la alerta como resuelta y guarda quién y cuándo. Resuelta es final.
+
+    Sale del listado por defecto y del mapa; su ficha y sus comentarios quedan.
+    """
+    if not can_resolve_alert(alert=alert, actor=actor):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+    # Bloquea la fila: si el autor y Staff la resuelven a la vez, el segundo recibe el error.
+    locked = Alert.objects.select_for_update().get(pk=alert.pk)
+    if not locked.is_active:
+        raise Http404
+    if locked.is_hidden:
+        raise ValidationError({"detail": [HIDDEN_NOT_RESOLVABLE_ERROR]})
+    if locked.status == Alert.Status.RESOLVED:
+        raise ValidationError({"detail": [ALREADY_RESOLVED_ERROR]})
+
+    locked.status = Alert.Status.RESOLVED
+    locked.resolved_by = actor
+    locked.resolved_at = timezone.now()
+    locked.save(update_fields=["status", "resolved_by", "resolved_at", "updated_at"])
+    return locked
