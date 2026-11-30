@@ -79,3 +79,9 @@ Detalle de cada endpoint: permisos, parámetros y reglas. La documentación inte
 | `GET /api/notifications/unread-count/` | Sesión activa (`IsAuthenticated`) | Devuelve `{ unread_count }` con la cantidad de notificaciones activas sin leer del usuario autenticado (consulta liviana pensada para el polling de la campanita cada 30–60 s). |
 | `POST /api/notifications/{id}/read/` | Sesión activa (`IsAuthenticated`) | Marca como leída una notificación propia activa y guarda `read_at` (idempotente: no sobrescribe `read_at` si ya estaba leída). Ante notificaciones ajenas, dadas de baja o inexistentes responde `404`. |
 | `POST /api/notifications/read-all/` | Sesión activa (`IsAuthenticated`) | Marca como leídas todas las notificaciones activas sin leer del usuario autenticado en una transacción atómica y devuelve `{ updated_count }`. |
+
+**Eventos automáticos (BK-08b):** las notificaciones se generan automáticamente en los servicios del backend respetando `UserPreferences` (`notify_requests_and_posts`) y omitiendo cuentas inactivas:
+- **Publicación de mascota aprobada** (`PetReviewWorkflow.on_approved`): etiqueta `post`, avisa al autor que su mascota ya está publicada en el catálogo con enlace a `/mascotas/{id}`.
+- **Publicación de mascota rechazada** (`PetReviewWorkflow.on_rejected`): etiqueta `post`, avisa al autor con el motivo registrado en el último `PetStatusLog` (o el genérico si Staff lo dejó vacío) y aclara que para volver a publicarla debe cargarla de nuevo, con enlace a `/mis-publicaciones`.
+- **Solicitud de adopción enviada** (`create_adoption_request`): etiqueta `adoption`, confirma `"Recibimos tu solicitud para adoptar a {nombre}"` con enlace a `/solicitudes/{id}`.
+- **Solicitud de adopción aprobada / desaprobada** (`AdoptionRequestReviewWorkflow.on_approved` y `on_rejected`): etiqueta `adoption`, avisa al solicitante el resultado (incluyendo el motivo en caso de desaprobación) con enlace a `/solicitudes/{id}`.
