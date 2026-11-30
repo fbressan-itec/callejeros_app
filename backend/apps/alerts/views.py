@@ -2,7 +2,7 @@
 
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, OpenApiTypes, extend_schema
 from rest_framework import status
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,16 +13,19 @@ from apps.alerts.serializers import (
     AlertCreateSerializer,
     AlertMapMarkerSerializer,
     AlertSerializer,
+    AlertUpdateSerializer,
     MyAlertSerializer,
     PaginatedAlertSerializer,
     PaginatedMyAlertSerializer,
 )
 from apps.alerts.services import (
     create_alert,
+    delete_alert,
     get_map_alerts_queryset,
     get_my_alerts_queryset,
     get_public_alerts_queryset,
     get_visible_alert_or_404,
+    update_alert,
 )
 from apps.core.pagination import StandardPageNumberPagination
 
@@ -184,9 +187,14 @@ class MyAlertListView(APIView):
 
 
 class AlertDetailView(APIView):
-    """GET /api/alerts/{id}/ — Ficha pública de una alerta."""
+    """GET/PATCH/DELETE /api/alerts/{id}/ — Ficha pública; editar y borrar, solo el autor."""
 
-    permission_classes = (AllowAny,)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsAuthenticated()]
 
     @extend_schema(
         operation_id="alerts_retrieve",
@@ -206,3 +214,60 @@ class AlertDetailView(APIView):
     def get(self, request: Request, alert_id: int) -> Response:
         alert = get_visible_alert_or_404(alert_id=alert_id, viewer=request.user)
         return Response(AlertSerializer(alert, context={"request": request}).data)
+
+    @extend_schema(
+        operation_id="alerts_partial_update",
+        tags=[ALERTS_TAG],
+        summary="Editar mi alerta",
+        description=(
+            "El autor edita los datos de su alerta (todos son opcionales: cambia solo lo que "
+            "llega). No se puede cambiar el estado: para eso está `resolve`. Sigue publicada, "
+            "sin revisión. Si llega `photo`, reemplaza a la anterior (JPG, PNG o WEBP de hasta "
+            "5 MB). Las coordenadas se vuelven a redondear a nivel cuadra. Una alerta resuelta "
+            "u oculta por Staff no se edita (`400`). Acepta `multipart/form-data` o JSON (sin "
+            "foto). Permiso: solo el autor."
+        ),
+        request={
+            "multipart/form-data": AlertUpdateSerializer,
+            "application/json": AlertUpdateSerializer,
+        },
+        responses={
+            200: MyAlertSerializer,
+            400: OpenApiResponse(
+                description="Datos inválidos, o la alerta está resuelta u oculta."
+            ),
+            401: OpenApiResponse(description="Sin token Bearer válido o cuenta inactiva."),
+            403: OpenApiResponse(description="No es quien publicó la alerta."),
+            404: OpenApiResponse(description="Alerta inexistente, borrada u oculta."),
+        },
+    )
+    def patch(self, request: Request, alert_id: int) -> Response:
+        alert = get_visible_alert_or_404(alert_id=alert_id, viewer=request.user)
+        serializer = AlertUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+
+        validated = dict(serializer.validated_data)
+        photo = validated.pop("photo", None)
+        alert = update_alert(alert=alert, actor=request.user, data=validated, photo=photo)
+        return Response(MyAlertSerializer(alert, context={"request": request}).data)
+
+    @extend_schema(
+        operation_id="alerts_destroy",
+        tags=[ALERTS_TAG],
+        summary="Borrar mi alerta",
+        description=(
+            "El autor borra su alerta con baja lógica (`is_active=False`): sale del listado, "
+            'del mapa, de la ficha y de "Mis alertas", pero la fila no se borra. Se puede '
+            "borrar también una alerta resuelta u oculta. Permiso: solo el autor."
+        ),
+        responses={
+            204: OpenApiResponse(description="Alerta borrada (baja lógica)."),
+            401: OpenApiResponse(description="Sin token Bearer válido o cuenta inactiva."),
+            403: OpenApiResponse(description="No es quien publicó la alerta."),
+            404: OpenApiResponse(description="Alerta inexistente, borrada u oculta."),
+        },
+    )
+    def delete(self, request: Request, alert_id: int) -> Response:
+        alert = get_visible_alert_or_404(alert_id=alert_id, viewer=request.user)
+        delete_alert(alert=alert, actor=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)

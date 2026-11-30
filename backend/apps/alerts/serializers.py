@@ -131,6 +131,18 @@ class AlertCreateSerializer(serializers.Serializer):
     )
 
 
+class AlertUpdateSerializer(AlertCreateSerializer):
+    """Mismos campos y mensajes que al publicar, pero todos opcionales (edición parcial).
+
+    No incluye `status`: una alerta se resuelve con su propio endpoint.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.required = False
+
+
 class PaginatedAlertSerializer(serializers.Serializer):
     """Respuesta paginada del listado de alertas (12 resultados por página)."""
 

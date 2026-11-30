@@ -94,12 +94,20 @@ def _clean_coordinate(
     return rounded, None
 
 
-def _validate_alert_fields(data: dict[str, Any]) -> dict[str, Any]:
-    """Normaliza y valida las reglas de negocio de una alerta nueva."""
+def _validate_alert_fields(data: dict[str, Any], *, partial: bool = False) -> dict[str, Any]:
+    """Normaliza y valida las reglas de negocio de una alerta.
+
+    Con `partial=True` (al editar) valida solo los campos que llegan; los demás no cambian.
+    """
     cleaned: dict[str, Any] = {}
     errors: dict[str, list[str]] = {}
 
+    def should_check(field: str) -> bool:
+        return not partial or field in data
+
     for field, max_length, required_error, too_long_error in TEXT_FIELD_RULES:
+        if not should_check(field):
+            continue
         value = data.get(field)
         value = value.strip() if isinstance(value, str) else ""
         if not value:
@@ -108,18 +116,22 @@ def _validate_alert_fields(data: dict[str, Any]) -> dict[str, Any]:
             errors[field] = [too_long_error]
         cleaned[field] = value
 
-    if data.get("situation") not in Alert.Situation.values:
-        errors["situation"] = [SITUATION_INVALID_ERROR]
-    cleaned["situation"] = data.get("situation")
-
-    if data.get("species") not in Alert.Species.values:
-        errors["species"] = [SPECIES_INVALID_ERROR]
-    cleaned["species"] = data.get("species")
+    for field, choices, invalid_error in (
+        ("situation", Alert.Situation.values, SITUATION_INVALID_ERROR),
+        ("species", Alert.Species.values, SPECIES_INVALID_ERROR),
+    ):
+        if not should_check(field):
+            continue
+        if data.get(field) not in choices:
+            errors[field] = [invalid_error]
+        cleaned[field] = data.get(field)
 
     for field, limit, invalid_error in (
         ("latitude", LATITUDE_LIMIT, LATITUDE_INVALID_ERROR),
         ("longitude", LONGITUDE_LIMIT, LONGITUDE_INVALID_ERROR),
     ):
+        if not should_check(field):
+            continue
         rounded, error = _clean_coordinate(
             data.get(field),
             limit=limit,
@@ -275,3 +287,70 @@ def get_my_alerts_queryset(*, actor: User, status: str | None = None) -> QuerySe
     if status:
         queryset = queryset.filter(status=status)
     return queryset.order_by("-created_at", "-id")
+
+
+NOT_AUTHOR_ERROR = "Solo quien publicó la alerta puede editarla o borrarla."
+RESOLVED_NOT_EDITABLE_ERROR = "Una alerta resuelta ya no se puede editar."
+HIDDEN_NOT_EDITABLE_ERROR = "Una alerta ocultada por Staff ya no se puede editar."
+
+EDITABLE_ALERT_FIELDS = frozenset(
+    {
+        "title",
+        "situation",
+        "species",
+        "location_text",
+        "latitude",
+        "longitude",
+        "description",
+        "contact_phone",
+    }
+)
+
+
+def _ensure_is_author(alert: Alert, actor: User) -> None:
+    """Editar y borrar son solo del autor (Staff modera ocultando, no editando)."""
+    if not actor or not actor.is_authenticated or not actor.is_active:
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+    if alert.published_by_id != actor.pk:
+        raise PermissionDenied(NOT_AUTHOR_ERROR)
+
+
+@transaction.atomic
+def update_alert(
+    *,
+    alert: Alert,
+    actor: User,
+    data: dict[str, Any],
+    photo: Any = None,
+) -> Alert:
+    """El autor edita su alerta: todo menos el estado. Sigue publicada, sin revisión.
+
+    Una alerta resuelta u oculta por Staff ya no se edita. Si llega una foto nueva,
+    reemplaza a la anterior.
+    """
+    _ensure_is_author(alert, actor)
+    locked = Alert.objects.select_for_update().get(pk=alert.pk)
+    if not locked.is_active:
+        raise Http404
+    if locked.is_hidden:
+        raise ValidationError({"detail": [HIDDEN_NOT_EDITABLE_ERROR]})
+    if locked.status == Alert.Status.RESOLVED:
+        raise ValidationError({"detail": [RESOLVED_NOT_EDITABLE_ERROR]})
+
+    editable = {key: value for key, value in data.items() if key in EDITABLE_ALERT_FIELDS}
+    cleaned = _validate_alert_fields(editable, partial=True)
+    if photo is not None:
+        cleaned["photo"] = _validate_photo(photo)
+
+    for field, value in cleaned.items():
+        setattr(locked, field, value)
+    locked.save(update_fields=[*cleaned, "updated_at"])
+    return locked
+
+
+@transaction.atomic
+def delete_alert(*, alert: Alert, actor: User) -> Alert:
+    """El autor borra su alerta con baja lógica (también si está resuelta u oculta)."""
+    _ensure_is_author(alert, actor)
+    alert.deactivate()
+    return alert
