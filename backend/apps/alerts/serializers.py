@@ -5,7 +5,7 @@ Los serializers solo validan el formato; las reglas de negocio están en `servic
 
 from rest_framework import serializers
 
-from apps.alerts.models import Alert
+from apps.alerts.models import COORDINATE_DECIMAL_PLACES, Alert
 from apps.alerts.services import (
     CONTACT_PHONE_REQUIRED_ERROR,
     DESCRIPTION_REQUIRED_ERROR,
@@ -22,6 +22,16 @@ from apps.users.serializers import RoleSummarySerializer
 ALERT_SITUATION_CHOICES = Alert.Situation.choices
 ALERT_SPECIES_CHOICES = Alert.Species.choices
 ALERT_STATUS_CHOICES = Alert.Status.choices
+
+
+def _coordinate_field() -> serializers.DecimalField:
+    """Coordenada de salida: número (no texto) con los 3 decimales guardados."""
+    return serializers.DecimalField(
+        max_digits=6,
+        decimal_places=COORDINATE_DECIMAL_PLACES,
+        coerce_to_string=False,
+        read_only=True,
+    )
 
 
 class AlertPublisherSerializer(serializers.ModelSerializer):
@@ -44,12 +54,8 @@ class AlertSerializer(serializers.ModelSerializer):
 
     published_by = AlertPublisherSerializer(read_only=True)
     contact_phone = serializers.SerializerMethodField()
-    latitude = serializers.DecimalField(
-        max_digits=6, decimal_places=3, coerce_to_string=False, read_only=True
-    )
-    longitude = serializers.DecimalField(
-        max_digits=6, decimal_places=3, coerce_to_string=False, read_only=True
-    )
+    latitude = _coordinate_field()
+    longitude = _coordinate_field()
 
     class Meta:
         model = Alert
@@ -123,3 +129,24 @@ class AlertCreateSerializer(serializers.Serializer):
         help_text="Foto del animal: JPG, PNG o WEBP de hasta 5 MB.",
         error_messages={"required": PHOTO_REQUIRED_ERROR, "empty": PHOTO_REQUIRED_ERROR},
     )
+
+
+class PaginatedAlertSerializer(serializers.Serializer):
+    """Respuesta paginada del listado de alertas (12 resultados por página)."""
+
+    count = serializers.IntegerField(read_only=True)
+    next = serializers.URLField(allow_null=True, read_only=True)
+    previous = serializers.URLField(allow_null=True, read_only=True)
+    results = AlertSerializer(many=True, read_only=True)
+
+
+class AlertMapMarkerSerializer(serializers.ModelSerializer):
+    """Datos mínimos de un marcador del mapa (abre la ficha con `id`)."""
+
+    latitude = _coordinate_field()
+    longitude = _coordinate_field()
+
+    class Meta:
+        model = Alert
+        fields = ("id", "title", "situation", "latitude", "longitude")
+        read_only_fields = fields

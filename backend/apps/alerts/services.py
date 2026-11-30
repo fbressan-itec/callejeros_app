@@ -5,6 +5,9 @@ from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import QuerySet
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.alerts.models import COORDINATE_DECIMAL_PLACES, Alert
@@ -173,3 +176,78 @@ def create_alert(*, actor: User, data: dict[str, Any], photo: Any) -> Alert:
         published_by=actor,
         is_active=True,
     )
+
+
+# -- Consultas públicas: listado, mapa y ficha (BK-09a) ---------------------------------
+
+INVALID_SITUATION_FILTER_ERROR = "Filtro de situación inválido: usá lost, sighted o emergency."
+INVALID_STATUS_FILTER_ERROR = "Filtro de estado inválido: usá open o resolved."
+
+
+def _public_alerts_queryset() -> QuerySet[Alert]:
+    """Alertas que puede ver cualquiera: no borradas, no ocultas y de usuarios activos.
+
+    Las de un usuario desactivado se ocultan sin tocar sus datos (como sus mascotas):
+    al reactivarlo vuelven a aparecer solas.
+    """
+    return (
+        Alert.objects.active()
+        .filter(is_hidden=False, published_by__is_active=True)
+        .select_related("published_by__role", "published_by__preferences")
+    )
+
+
+def get_public_alerts_queryset(
+    *,
+    situation: str | None = None,
+    status: str | None = None,
+) -> QuerySet[Alert]:
+    """Listado público, de la más reciente a la más antigua.
+
+    Por defecto trae solo las abiertas; con `status=resolved`, solo las resueltas
+    (no se mezclan). `situation` filtra por Perdido, Avistado o Emergencia.
+    """
+    errors: dict[str, list[str]] = {}
+    if situation and situation not in Alert.Situation.values:
+        errors["situation"] = [INVALID_SITUATION_FILTER_ERROR]
+    if status and status not in Alert.Status.values:
+        errors["status"] = [INVALID_STATUS_FILTER_ERROR]
+    if errors:
+        raise ValidationError(errors)
+
+    queryset = _public_alerts_queryset().filter(status=status or Alert.Status.OPEN)
+    if situation:
+        queryset = queryset.filter(situation=situation)
+    return queryset.order_by("-created_at", "-id")
+
+
+def get_map_alerts_queryset() -> QuerySet[Alert]:
+    """Marcadores del mapa: solo las alertas abiertas (una resuelta sale del mapa)."""
+    return (
+        _public_alerts_queryset()
+        .filter(status=Alert.Status.OPEN)
+        # El marcador no necesita al autor: se saca el `select_related` y se piden solo
+        # las columnas del marcador (el mapa trae todas las abiertas, sin paginar).
+        .select_related(None)
+        .only("id", "title", "situation", "latitude", "longitude", "created_at")
+        .order_by("-created_at", "-id")
+    )
+
+
+def get_visible_alert_or_404(*, alert_id: int, viewer: Any) -> Alert:
+    """Ficha de una alerta (abierta o resuelta).
+
+    Una alerta borrada por su autor no existe para nadie. Una oculta por Staff, o de un
+    usuario desactivado, solo la ven su autor y Staff o Admin; para el resto, 404.
+    """
+    alert = get_object_or_404(
+        Alert.objects.active().select_related("published_by__role", "published_by__preferences"),
+        pk=alert_id,
+    )
+    if alert.is_hidden or not alert.published_by.is_active:
+        is_author = (
+            getattr(viewer, "is_authenticated", False) and viewer.pk == alert.published_by_id
+        )
+        if not (is_author or user_has_role(viewer, MODERATOR_ROLES)):
+            raise Http404
+    return alert
