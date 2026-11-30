@@ -1,14 +1,21 @@
 """Servicios de negocio del centro de notificaciones (BK-08)."""
 
+from typing import TYPE_CHECKING
+
 from django.db import transaction
 from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.core.review import DEFAULT_REJECT_NOTE
 from apps.notifications.models import Notification
 from apps.users.models import User, UserPreferences
 from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE
+
+if TYPE_CHECKING:
+    from apps.adoptions.models import AdoptionRequest
+    from apps.pets.models import Pet
 
 MAX_TITLE_LENGTH = 200
 MAX_LINK_LENGTH = 255
@@ -195,4 +202,89 @@ def mark_all_notifications_as_read(*, actor: User) -> int:
         Notification.objects.active()
         .filter(recipient=actor, is_read=False)
         .update(is_read=True, read_at=now, updated_at=now)
+    )
+
+
+# -- Notificaciones automáticas por eventos (BK-08b) --------------------------
+
+
+def notify_pet_approved(*, pet: "Pet") -> Notification | None:
+    """Avisa al autor que su publicación de mascota fue aprobada y ya está en el catálogo."""
+    published_word = "publicada" if pet.sex == "female" else "publicado"
+    return create_notification(
+        recipient=pet.published_by,
+        title=f"¡{pet.name} ya está {published_word}!",
+        text="Un voluntario aprobó tu publicación y ya aparece en el catálogo de adopción.",
+        tag=Notification.Tag.POST,
+        link=f"/mascotas/{pet.pk}",
+        preference_field="notify_requests_and_posts",
+    )
+
+
+def notify_pet_rejected(*, pet: "Pet", reason: str = "") -> Notification | None:
+    """Avisa al autor que su publicación fue rechazada, con motivo y aclaración de recarga."""
+    cleaned_reason = (reason.strip() if isinstance(reason, str) else "") or DEFAULT_REJECT_NOTE
+    cleaned_reason = cleaned_reason.rstrip(".")
+    return create_notification(
+        recipient=pet.published_by,
+        title=f"Tu publicación de {pet.name} no fue aprobada",
+        text=f"Motivo: {cleaned_reason}. Para volver a publicarla, cargala de nuevo.",
+        tag=Notification.Tag.POST,
+        link="/mis-publicaciones",
+        preference_field="notify_requests_and_posts",
+    )
+
+
+def notify_adoption_request_created(
+    *,
+    adoption_request: "AdoptionRequest",
+) -> Notification | None:
+    """Confirma al solicitante que se recibió su solicitud de adopción."""
+    return create_notification(
+        recipient=adoption_request.applicant,
+        title=f"Recibimos tu solicitud para adoptar a {adoption_request.pet.name}",
+        text=(
+            "Un voluntario está revisando tu cuestionario. Te avisamos acá cuando haya respuesta."
+        ),
+        tag=Notification.Tag.ADOPTION,
+        link=f"/solicitudes/{adoption_request.pk}",
+        preference_field="notify_requests_and_posts",
+    )
+
+
+def notify_adoption_request_approved(
+    *,
+    adoption_request: "AdoptionRequest",
+) -> Notification | None:
+    """Avisa al solicitante que su solicitud fue aprobada y ya puede ver el contacto."""
+    return create_notification(
+        recipient=adoption_request.applicant,
+        title=f"¡Tu solicitud para adoptar a {adoption_request.pet.name} fue aprobada!",
+        text="Mirá los datos de contacto para coordinar el encuentro.",
+        tag=Notification.Tag.ADOPTION,
+        link=f"/solicitudes/{adoption_request.pk}",
+        preference_field="notify_requests_and_posts",
+    )
+
+
+def notify_adoption_request_rejected(
+    *,
+    adoption_request: "AdoptionRequest",
+) -> Notification | None:
+    """Avisa al solicitante que su solicitud fue desaprobada, incluyendo el motivo."""
+    cleaned_reason = (adoption_request.rejection_reason or "").strip().rstrip(".")
+    if cleaned_reason:
+        text = (
+            f"Esta vez no pudimos aprobarla: {cleaned_reason}. "
+            "Te contamos cómo seguir en el detalle de tu solicitud."
+        )
+    else:
+        text = "Esta vez no pudimos aprobarla. Te contamos por qué y cómo seguir."
+    return create_notification(
+        recipient=adoption_request.applicant,
+        title=f"Respuesta a tu solicitud para {adoption_request.pet.name}",
+        text=text,
+        tag=Notification.Tag.ADOPTION,
+        link=f"/solicitudes/{adoption_request.pk}",
+        preference_field="notify_requests_and_posts",
     )

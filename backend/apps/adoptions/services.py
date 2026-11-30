@@ -19,6 +19,11 @@ from apps.adoptions.models import (
     AdoptionRequest,
 )
 from apps.adoptions.permissions import STAFF_OR_ADMIN_ROLES, can_view_adoption_request
+from apps.notifications.services import (
+    notify_adoption_request_approved,
+    notify_adoption_request_created,
+    notify_adoption_request_rejected,
+)
 from apps.pets.models import Pet, PetPhoto
 from apps.users.models import RoleCode, User
 from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE, user_has_role
@@ -317,7 +322,9 @@ def create_adoption_request(
     except IntegrityError as exc:
         raise ValidationError({"pet": [DUPLICATE_PENDING_REQUEST_ERROR]}) from exc
 
-    return get_active_adoption_request_or_404(adoption_request.pk)
+    created = get_active_adoption_request_or_404(adoption_request.pk)
+    adoption_request_review_workflow.on_created(adoption_request=created)
+    return created
 
 
 def get_adoption_review_queue_queryset() -> QuerySet[AdoptionRequest]:
@@ -391,11 +398,17 @@ class AdoptionRequestReviewWorkflow:
         self.on_rejected(adoption_request=reviewed, actor=actor)
         return reviewed
 
+    def on_created(self, *, adoption_request: AdoptionRequest) -> None:
+        """Gancho post-creación: confirma al solicitante que recibimos su solicitud (BK-08b)."""
+        notify_adoption_request_created(adoption_request=adoption_request)
+
     def on_approved(self, *, adoption_request: AdoptionRequest, actor: Any) -> None:
-        """Gancho post-aprobación. BK-08 (#11) lo usa para notificar al solicitante."""
+        """Gancho post-aprobación: notifica al solicitante que fue aprobada (BK-08b)."""
+        notify_adoption_request_approved(adoption_request=adoption_request)
 
     def on_rejected(self, *, adoption_request: AdoptionRequest, actor: Any) -> None:
-        """Gancho post-rechazo. BK-08 (#11) lo usa para notificar al solicitante el motivo."""
+        """Gancho post-rechazo: notifica al solicitante el motivo de desaprobación (BK-08b)."""
+        notify_adoption_request_rejected(adoption_request=adoption_request)
 
     @transaction.atomic
     def _apply_review(

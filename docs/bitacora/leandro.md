@@ -357,3 +357,24 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** que Franco revise los ajustes del PR #175 para continuar con `#174` (`BK-08b`: notificaciones automáticas por eventos de publicaciones y solicitudes de adopción).
 - **PR:** #175
 - **IA usada:** Antigravity — para dividir la épica, crear la app `notifications`, implementar el modelo, admin, servicios, endpoints con Swagger, `seed.py`, tests con `pytest` y documentación.
+
+## 2026-11-30 — Notificaciones automáticas por eventos de publicaciones y solicitudes (BK-08b)
+
+- **Tarjeta:** #174 (BK-08b, sub-tarjeta de #11 BK-08)
+- **Rama:** feature/bk08-174-notificaciones-eventos
+- **Área:** back, test, docs
+- **Qué hice:**
+  - Actualicé `develop` tras el merge del PR `#175` (`BK-08a`), moví `#174` a "En curso" en el tablero y saqué la rama `feature/bk08-174-notificaciones-eventos`.
+  - Agregué en `backend/apps/notifications/services.py` los 5 helpers de dominio delegando en `create_notification` con `preference_field="notify_requests_and_posts"` (respetando `UserPreferences` y omitiendo cuentas inactivas, sin imports circulares): `notify_pet_approved`, `notify_pet_rejected`, `notify_adoption_request_created`, `notify_adoption_request_approved` y `notify_adoption_request_rejected`.
+  - Enchufé las notificaciones de publicaciones sobrescribiendo `on_approved` y `on_rejected` en `PetReviewWorkflow` (`backend/apps/pets/services.py`) **sin modificar `apps/core/review.py`**: al aprobar enlaza a `/mascotas/{id}` con concordancia de género (`publicado`/`publicada`); al rechazar lee el motivo del último `PetStatusLog.note` (o el genérico `DEFAULT_REJECT_NOTE`), evita doble punto, aclara que para volver a publicarla hay que cargarla de nuevo y enlaza a `/mis-publicaciones`.
+  - Agregué el gancho `on_created` en `AdoptionRequestReviewWorkflow` (invocado desde `create_adoption_request`) y conecté `on_approved` y `on_rejected` en `backend/apps/adoptions/services.py`, notificando al solicitante con enlace a `/solicitudes/{id}` (`"Recibimos tu solicitud para adoptar a {nombre}"`, aprobación y desaprobación con motivo).
+  - Escribí 9 tests de integración en `backend/apps/notifications/tests/test_events.py` cubriendo los 5 eventos punta a punta (servicios y API), motivo personalizado vs. genérico, `notify_requests_and_posts=False` y cuentas inactivas.
+  - Documenté los eventos automáticos de notificaciones en `docs/api.md`.
+- **Decisiones tomadas:**
+  - Mantuve la importación de `Pet` y `AdoptionRequest` bajo `TYPE_CHECKING` en `apps/notifications/services.py` para evitar dependencias circulares con `apps.pets` y `apps.adoptions`.
+  - Sumé `on_created` en `AdoptionRequestReviewWorkflow` para mantener el mismo patrón de ganchos que `on_approved` y `on_rejected` sin acoplar la lógica de creación de solicitudes al detalle de las notificaciones.
+- **Problemas y cómo los resolví:**
+  - Sin bloqueos; `ruff check`, `ruff format --check`, `spectacular --validate --fail-on-warn` y la suite completa de `pytest` pasaron en verde.
+- **Pendiente:** abrir el PR hacia `develop` con `Closes #174` para revisión de Franco y cerrar la épica `#11` (`[BK-08] Notificaciones`) una vez mergeado.
+- **PR:** pendiente de apertura
+- **IA usada:** Antigravity — para implementar los helpers de eventos, conectar los ganchos en `pets` y `adoptions`, escribir los tests de integración con `pytest` y actualizar `docs/api.md` y la bitácora.
