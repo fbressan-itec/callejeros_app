@@ -228,10 +228,7 @@ def notify_pet_rejected(*, pet: "Pet", reason: str = "") -> Notification | None:
     return create_notification(
         recipient=pet.published_by,
         title=f"Tu publicación de {pet.name} no fue aprobada",
-        text=(
-            f"Tu publicación de {pet.name} no fue aprobada: {cleaned_reason}. "
-            "Para volver a publicarla, cargala de nuevo."
-        ),
+        text=f"Motivo: {cleaned_reason}. Para volver a publicarla, cargala de nuevo.",
         tag=Notification.Tag.POST,
         link="/mis-publicaciones",
         preference_field="notify_requests_and_posts",

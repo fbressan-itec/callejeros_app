@@ -101,7 +101,7 @@ class TestPetReviewNotifications:
         notification = Notification.objects.get(recipient=author)
         assert notification.title == "Tu publicación de Lola no fue aprobada"
         assert notification.text == (
-            "Tu publicación de Lola no fue aprobada: Faltan fotos nítidas de la mascota. "
+            "Motivo: Faltan fotos nítidas de la mascota. "
             "Para volver a publicarla, cargala de nuevo."
         )
         assert notification.tag == Notification.Tag.POST
@@ -117,9 +117,10 @@ class TestPetReviewNotifications:
         notification = Notification.objects.get(recipient=author)
         expected_reason = DEFAULT_REJECT_NOTE.rstrip(".")
         assert notification.text == (
-            f"Tu publicación de Rocco no fue aprobada: {expected_reason}. "
-            "Para volver a publicarla, cargala de nuevo."
+            f"Motivo: {expected_reason}. Para volver a publicarla, cargala de nuevo."
         )
+        # El motivo genérico ya dice "no fue aprobada": la frase no se repite en el texto.
+        assert notification.text.count("no fue aprobada") == 1
         assert ".." not in notification.text
 
     def test_pet_review_respects_disabled_requests_and_posts_preference(self):
