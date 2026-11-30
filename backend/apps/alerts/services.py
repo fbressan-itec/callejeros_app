@@ -393,3 +393,60 @@ def resolve_alert(*, alert: Alert, actor: User) -> Alert:
     locked.resolved_at = timezone.now()
     locked.save(update_fields=["status", "resolved_by", "resolved_at", "updated_at"])
     return locked
+
+
+# -- Moderación de Staff (BK-09c) -------------------------------------------------------------
+
+INVALID_HIDDEN_FILTER_ERROR = "El filtro de ocultas debe ser true o false."
+
+
+def _parse_hidden_filter(raw_value: str | None) -> bool | None:
+    """Convierte `?hidden=true|false` a booleano (vacío = sin filtro)."""
+    if raw_value is None or raw_value == "":
+        return None
+    normalized = raw_value.strip().lower()
+    if normalized in {"true", "false"}:
+        return normalized == "true"
+    raise ValidationError({"hidden": [INVALID_HIDDEN_FILTER_ERROR]})
+
+
+def get_moderation_queryset(
+    *,
+    actor: User,
+    status: str | None = None,
+    situation: str | None = None,
+    hidden: str | None = None,
+) -> QuerySet[Alert]:
+    """Cola de moderación del panel de Staff: todas las alertas no borradas.
+
+    Incluye abiertas, resueltas, ocultas y las de usuarios desactivados, de la más reciente
+    a la más antigua. El permiso se repite acá además de en la vista.
+    """
+    if not user_has_role(actor, MODERATOR_ROLES):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+    errors: dict[str, list[str]] = {}
+    if status and status not in Alert.Status.values:
+        errors["status"] = [INVALID_STATUS_FILTER_ERROR]
+    if situation and situation not in Alert.Situation.values:
+        errors["situation"] = [INVALID_SITUATION_FILTER_ERROR]
+    try:
+        is_hidden = _parse_hidden_filter(hidden)
+    except ValidationError as exc:
+        errors.update(exc.detail)
+    if errors:
+        raise ValidationError(errors)
+
+    queryset = Alert.objects.active().select_related(
+        "published_by__role",
+        "published_by__preferences",
+        "resolved_by__role",
+        "hidden_by__role",
+    )
+    if status:
+        queryset = queryset.filter(status=status)
+    if situation:
+        queryset = queryset.filter(situation=situation)
+    if is_hidden is not None:
+        queryset = queryset.filter(is_hidden=is_hidden)
+    return queryset.order_by("-created_at", "-id")
