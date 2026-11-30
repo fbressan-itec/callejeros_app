@@ -25,6 +25,7 @@ from apps.alerts.services import (
     get_my_alerts_queryset,
     get_public_alerts_queryset,
     get_visible_alert_or_404,
+    resolve_alert,
     update_alert,
 )
 from apps.core.pagination import StandardPageNumberPagination
@@ -271,3 +272,34 @@ class AlertDetailView(APIView):
         alert = get_visible_alert_or_404(alert_id=alert_id, viewer=request.user)
         delete_alert(alert=alert, actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AlertResolveView(APIView):
+    """POST /api/alerts/{id}/resolve/ — Marcar una alerta como resuelta."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="alerts_resolve",
+        tags=[ALERTS_TAG],
+        summary="Marcar una alerta como resuelta",
+        description=(
+            "Pasa la alerta a `resolved` y guarda quién (`resolved_by`) y cuándo "
+            "(`resolved_at`). Sale del listado por defecto y del mapa; su ficha sigue "
+            "existiendo. Resuelta es final: no se reabre ni se edita. No lleva cuerpo. "
+            "Una alerta ya resuelta u oculta por Staff responde `400`. "
+            "Permiso: quien la publicó, Staff o Admin."
+        ),
+        request=None,
+        responses={
+            200: AlertSerializer,
+            400: OpenApiResponse(description="La alerta ya está resuelta u oculta."),
+            401: OpenApiResponse(description="Sin token Bearer válido o cuenta inactiva."),
+            403: OpenApiResponse(description="No es quien la publicó, ni Staff ni Admin."),
+            404: OpenApiResponse(description="Alerta inexistente, borrada u oculta."),
+        },
+    )
+    def post(self, request: Request, alert_id: int) -> Response:
+        alert = get_visible_alert_or_404(alert_id=alert_id, viewer=request.user)
+        alert = resolve_alert(alert=alert, actor=request.user)
+        return Response(AlertSerializer(alert, context={"request": request}).data)

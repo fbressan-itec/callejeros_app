@@ -6,6 +6,7 @@ from apps.alerts.views import (
     AlertDetailView,
     AlertListCreateView,
     AlertMapView,
+    AlertResolveView,
     MyAlertListView,
 )
 
@@ -16,4 +17,5 @@ urlpatterns = [
     path("map/", AlertMapView.as_view(), name="alert-map"),
     path("mine/", MyAlertListView.as_view(), name="alert-mine"),
     path("<int:alert_id>/", AlertDetailView.as_view(), name="alert-detail"),
+    path("<int:alert_id>/resolve/", AlertResolveView.as_view(), name="alert-resolve"),
 ]

@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.alerts.models import COORDINATE_DECIMAL_PLACES, Alert
@@ -354,3 +355,41 @@ def delete_alert(*, alert: Alert, actor: User) -> Alert:
     _ensure_is_author(alert, actor)
     alert.deactivate()
     return alert
+
+
+# -- Resolver (BK-09b) ----------------------------------------------------------------------
+
+ALREADY_RESOLVED_ERROR = "La alerta ya está resuelta."
+HIDDEN_NOT_RESOLVABLE_ERROR = "Una alerta ocultada por Staff no se puede marcar como resuelta."
+
+
+def can_resolve_alert(*, alert: Alert, actor: Any) -> bool:
+    """La resuelven quien la publicó, Staff o Admin."""
+    if not actor or not getattr(actor, "is_authenticated", False) or not actor.is_active:
+        return False
+    return alert.published_by_id == actor.pk or user_has_role(actor, MODERATOR_ROLES)
+
+
+@transaction.atomic
+def resolve_alert(*, alert: Alert, actor: User) -> Alert:
+    """Marca la alerta como resuelta y guarda quién y cuándo. Resuelta es final.
+
+    Sale del listado por defecto y del mapa; su ficha y sus comentarios quedan.
+    """
+    if not can_resolve_alert(alert=alert, actor=actor):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+    # Bloquea la fila: si el autor y Staff la resuelven a la vez, el segundo recibe el error.
+    locked = Alert.objects.select_for_update().get(pk=alert.pk)
+    if not locked.is_active:
+        raise Http404
+    if locked.is_hidden:
+        raise ValidationError({"detail": [HIDDEN_NOT_RESOLVABLE_ERROR]})
+    if locked.status == Alert.Status.RESOLVED:
+        raise ValidationError({"detail": [ALREADY_RESOLVED_ERROR]})
+
+    locked.status = Alert.Status.RESOLVED
+    locked.resolved_by = actor
+    locked.resolved_at = timezone.now()
+    locked.save(update_fields=["status", "resolved_by", "resolved_at", "updated_at"])
+    return locked
