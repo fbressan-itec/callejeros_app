@@ -680,3 +680,23 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-09d (notificaciones al autor), que ya se puede hacer porque BK-08b (#192) está en `develop`.
 - **PR:** pendiente
 - **IA usada:** Claude Code — para programar y testear la sub-tarjeta y redactar la documentación.
+
+## 2026-11-30 — BK-09d: avisos al autor de una alerta
+
+- **Tarjeta:** #190 (BK-09d), de la épica #12 (BK-09)
+- **Rama:** feature/bk09-190-notificar-alertas
+- **Área:** back / test / docs
+- **Qué hice:**
+  - Mergeé el PR #194 de BK-09c y arranqué BK-09d desde `develop`, que ya tenía las notificaciones automáticas de BK-08b (#192, de Leandro).
+  - Siguiendo el patrón de BK-08b, sumé `notify_alert_hidden` y `notify_alert_resolved_by_staff` en `apps/notifications/services.py` y las llamo desde los servicios de alertas.
+  - Cuando Staff oculta una alerta, el autor recibe "Ocultamos tu alerta «…»" con el motivo y enlace a `/mis-alertas`. Cuando Staff o Admin la resuelven, recibe que se marcó como resuelta, con enlace a la ficha.
+  - Tests de punta a punta por la API y documentación en `docs/api.md` y `docs/base-de-datos.md`.
+- **Decisiones tomadas:**
+  - Si el autor resuelve su propia alerta, no se le manda nada.
+  - Etiqueta "Publicación" y preferencia "Solicitudes y publicaciones", como los avisos de mascotas: "Urgente" está atada a "alertas cerca de mi barrio", que es para avisar a terceros.
+  - No se avisa a otros vecinos de alertas cercanas: los usuarios no tienen coordenadas para calcular la cercanía.
+  - Los enlaces `/mis-alertas` y `/alertas/{id}` siguen los nombres de las rutas del front que ya existen; las pantallas las arma FR-12.
+- **Problemas y cómo los resolví:** ninguno.
+- **Pendiente:** cerrar la épica BK-09 (#12) al mergear este PR. Sigue FR-12 (pantallas de alertas, mapa y pestaña del panel), que ya tiene toda la API.
+- **PR:** pendiente
+- **IA usada:** Claude Code — para programar y testear la sub-tarjeta y redactar la documentación.
