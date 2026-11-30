@@ -404,6 +404,7 @@ erDiagram
 - **Alerta resuelta:** la resuelven su autor, Staff o Admin (`resolved_by_id` y `resolved_at`). Sale del mapa y del listado por defecto (hay un filtro para verla) y es final: no se reabre ni se edita. Sus comentarios quedan como historial.
 - **Editar y borrar:** solo el autor; una alerta resuelta u oculta ya no se edita. Borrar es baja lógica (`is_active = False`).
 - **Ocultar (moderación):** lo hacen Staff o Admin, con motivo opcional (si no se escribe, se guarda uno genérico). Es final: no se vuelve a mostrar. El autor ve el motivo en "Mis alertas", pero no quién la ocultó.
+- **Avisos al autor:** cuando Staff oculta su alerta, o cuando Staff o Admin la resuelven, el autor recibe una `Notification` (etiqueta `post`, respeta `notify_requests_and_posts`).
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
 ## Índices
