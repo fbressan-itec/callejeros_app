@@ -138,6 +138,13 @@ Documentación interactiva con Swagger: <https://callejeros-api.onrender.com/api
 | `GET /api/adoption-requests/{id}/` | Solicitante, Staff o Admin | Detalle y respuesta de una solicitud. |
 | `GET /api/adoption-requests/review-queue/` | Staff o Admin | Solicitudes pendientes, de la más vieja a la más nueva. |
 | `POST /api/adoption-requests/{id}/approve/` · `.../reject/` | Staff o Admin | Aprueba (comparte el contacto) o desaprueba con motivo. |
+| `GET /api/alerts/` | Público | Alertas abiertas (o resueltas, con filtro), de la más reciente a la más antigua. |
+| `POST /api/alerts/` | Con sesión | Publica una alerta con foto y punto en el mapa (nivel cuadra). |
+| `GET /api/alerts/map/` | Público | Marcadores del mapa: solo las abiertas. |
+| `GET /api/alerts/{id}/` | Público | Ficha de la alerta. |
+| `GET /api/alerts/mine/` | Con sesión | Mis alertas, también las resueltas y las ocultas. |
+| `PATCH /api/alerts/{id}/` · `DELETE /api/alerts/{id}/` | Autor | Edita o borra (baja lógica) una alerta propia. |
+| `POST /api/alerts/{id}/resolve/` | Autor, Staff o Admin | Marca la alerta como resuelta. |
 
 ## Base de datos
 
