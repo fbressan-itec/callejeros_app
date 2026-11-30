@@ -660,3 +660,23 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-09c (moderación) y BK-09d (notificaciones al autor). En la tabla de endpoints del README faltan también los de notificaciones (BK-08a).
 - **PR:** pendiente
 - **IA usada:** Claude Code — para programar y testear la sub-tarjeta y redactar la documentación.
+
+## 2026-11-30 — BK-09c: moderación de alertas
+
+- **Tarjeta:** #189 (BK-09c), de la épica #12 (BK-09)
+- **Rama:** feature/bk09-189-moderar-alertas
+- **Área:** back / test / docs
+- **Qué hice:**
+  - Mergeé el PR #193 de BK-09b y arranqué BK-09c desde `develop` actualizado.
+  - `GET /api/alerts/moderation/` (Staff o Admin): la cola para la pestaña de alertas de `/panel-staff`, con todas las alertas no borradas (abiertas, resueltas, ocultas y de usuarios desactivados), quién la resolvió, los datos de moderación y filtros por estado, situación y ocultas.
+  - `POST /api/alerts/{id}/hide/` (Staff o Admin): oculta la alerta y guarda quién, cuándo y el motivo. Sale del listado, del mapa y de la ficha pública; el autor la sigue viendo en "Mis alertas" con el motivo.
+  - Tests de pytest de cada regla, `docs/api.md`, `docs/base-de-datos.md` y la tabla de endpoints del README.
+- **Decisiones tomadas:**
+  - El motivo es opcional: si Staff no escribe uno, se guarda uno genérico (como el rechazo de una mascota, para no darle explicaciones a quien publica contenido malicioso).
+  - Ocultar es final, y se puede ocultar también una alerta resuelta.
+  - El permiso se controla en la vista (`IsStaffOrAdmin`) y se repite en el servicio.
+  - La cola marca con `author_is_active` las alertas de cuentas desactivadas, que no se ven en lo público pero Staff sigue viendo.
+- **Problemas y cómo los resolví:** ninguno.
+- **Pendiente:** BK-09d (notificaciones al autor), que ya se puede hacer porque BK-08b (#192) está en `develop`.
+- **PR:** pendiente
+- **IA usada:** Claude Code — para programar y testear la sub-tarjeta y redactar la documentación.

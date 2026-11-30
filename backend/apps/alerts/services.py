@@ -393,3 +393,104 @@ def resolve_alert(*, alert: Alert, actor: User) -> Alert:
     locked.resolved_at = timezone.now()
     locked.save(update_fields=["status", "resolved_by", "resolved_at", "updated_at"])
     return locked
+
+
+# -- Moderación de Staff (BK-09c) -------------------------------------------------------------
+
+INVALID_HIDDEN_FILTER_ERROR = "El filtro de ocultas debe ser true o false."
+
+
+def _parse_hidden_filter(raw_value: str | None) -> bool | None:
+    """Convierte `?hidden=true|false` a booleano (vacío = sin filtro)."""
+    if raw_value is None or raw_value == "":
+        return None
+    normalized = raw_value.strip().lower()
+    if normalized in {"true", "false"}:
+        return normalized == "true"
+    raise ValidationError({"hidden": [INVALID_HIDDEN_FILTER_ERROR]})
+
+
+def get_moderation_queryset(
+    *,
+    actor: User,
+    status: str | None = None,
+    situation: str | None = None,
+    hidden: str | None = None,
+) -> QuerySet[Alert]:
+    """Cola de moderación del panel de Staff: todas las alertas no borradas.
+
+    Incluye abiertas, resueltas, ocultas y las de usuarios desactivados, de la más reciente
+    a la más antigua. El permiso se repite acá además de en la vista.
+    """
+    if not user_has_role(actor, MODERATOR_ROLES):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+    errors: dict[str, list[str]] = {}
+    if status and status not in Alert.Status.values:
+        errors["status"] = [INVALID_STATUS_FILTER_ERROR]
+    if situation and situation not in Alert.Situation.values:
+        errors["situation"] = [INVALID_SITUATION_FILTER_ERROR]
+    try:
+        is_hidden = _parse_hidden_filter(hidden)
+    except ValidationError as exc:
+        errors.update(exc.detail)
+    if errors:
+        raise ValidationError(errors)
+
+    queryset = Alert.objects.active().select_related(
+        "published_by__role",
+        "published_by__preferences",
+        "resolved_by__role",
+        "hidden_by__role",
+    )
+    if status:
+        queryset = queryset.filter(status=status)
+    if situation:
+        queryset = queryset.filter(situation=situation)
+    if is_hidden is not None:
+        queryset = queryset.filter(is_hidden=is_hidden)
+    return queryset.order_by("-created_at", "-id")
+
+
+MAX_HIDDEN_REASON_LENGTH = Alert._meta.get_field("hidden_reason").max_length
+ALREADY_HIDDEN_ERROR = "La alerta ya está oculta."
+HIDDEN_REASON_TOO_LONG_ERROR = (
+    f"El motivo no puede superar los {MAX_HIDDEN_REASON_LENGTH} caracteres."
+)
+# Genérico a propósito (como el rechazo de una mascota): no se le dan explicaciones a quien
+# publica contenido malicioso.
+DEFAULT_HIDDEN_REASON = (
+    "Tu alerta fue ocultada porque no cumple con las pautas de Callejeros Río Cuarto."
+)
+
+
+@transaction.atomic
+def hide_alert(*, alert: Alert, actor: User, reason: str = "") -> Alert:
+    """Staff o Admin ocultan una alerta (baja lógica de moderación). Ocultar es final.
+
+    Guarda quién, cuándo y el motivo; si no se escribe, se guarda uno genérico. La alerta
+    sale del listado, del mapa y de la ficha pública; su autor la sigue viendo en
+    "Mis alertas" con el motivo.
+    """
+    if not user_has_role(actor, MODERATOR_ROLES):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+    cleaned_reason = reason.strip() if isinstance(reason, str) else ""
+    if len(cleaned_reason) > MAX_HIDDEN_REASON_LENGTH:
+        raise ValidationError({"reason": [HIDDEN_REASON_TOO_LONG_ERROR]})
+
+    # Bloquea la fila: si dos personas de Staff la ocultan a la vez, la segunda recibe el error.
+    locked = Alert.objects.select_for_update().get(pk=alert.pk)
+    if not locked.is_active:
+        raise Http404
+    if locked.is_hidden:
+        raise ValidationError({"detail": [ALREADY_HIDDEN_ERROR]})
+
+    locked.is_hidden = True
+    locked.hidden_by = actor
+    locked.hidden_reason = cleaned_reason or DEFAULT_HIDDEN_REASON
+    locked.hidden_at = timezone.now()
+    locked.save(
+        update_fields=["is_hidden", "hidden_by", "hidden_reason", "hidden_at", "updated_at"]
+    )
+    return locked

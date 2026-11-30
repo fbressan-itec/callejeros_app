@@ -182,3 +182,47 @@ class PaginatedMyAlertSerializer(serializers.Serializer):
     next = serializers.URLField(allow_null=True, read_only=True)
     previous = serializers.URLField(allow_null=True, read_only=True)
     results = MyAlertSerializer(many=True, read_only=True)
+
+
+class AlertModerationSerializer(AlertSerializer):
+    """Alerta vista desde el panel de Staff: suma la moderación y quién la resolvió.
+
+    `author_is_active` avisa si la cuenta del autor está desactivada (su alerta no se ve en
+    lo público, pero Staff la sigue viendo).
+    """
+
+    resolved_by = AlertPublisherSerializer(read_only=True)
+    hidden_by = AlertPublisherSerializer(read_only=True)
+    author_is_active = serializers.BooleanField(source="published_by.is_active", read_only=True)
+
+    class Meta(AlertSerializer.Meta):
+        fields = (
+            *AlertSerializer.Meta.fields,
+            "author_is_active",
+            "resolved_by",
+            "is_hidden",
+            "hidden_by",
+            "hidden_reason",
+            "hidden_at",
+        )
+        read_only_fields = fields
+
+
+class PaginatedAlertModerationSerializer(serializers.Serializer):
+    """Respuesta paginada de la cola de moderación (12 resultados por página)."""
+
+    count = serializers.IntegerField(read_only=True)
+    next = serializers.URLField(allow_null=True, read_only=True)
+    previous = serializers.URLField(allow_null=True, read_only=True)
+    results = AlertModerationSerializer(many=True, read_only=True)
+
+
+class AlertHideSerializer(serializers.Serializer):
+    """Motivo opcional para ocultar una alerta (si viene vacío se guarda uno genérico)."""
+
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Motivo para el autor (opcional, hasta 255 caracteres).",
+    )
