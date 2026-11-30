@@ -150,3 +150,23 @@ class AlertMapMarkerSerializer(serializers.ModelSerializer):
         model = Alert
         fields = ("id", "title", "situation", "latitude", "longitude")
         read_only_fields = fields
+
+
+class MyAlertSerializer(AlertSerializer):
+    """Alerta vista por su autor en "Mis alertas": suma si Staff la ocultó y por qué.
+
+    No expone quién la ocultó: solo el motivo, como el rechazo de una mascota.
+    """
+
+    class Meta(AlertSerializer.Meta):
+        fields = (*AlertSerializer.Meta.fields, "is_hidden", "hidden_reason")
+        read_only_fields = fields
+
+
+class PaginatedMyAlertSerializer(serializers.Serializer):
+    """Respuesta paginada de "Mis alertas" (12 resultados por página)."""
+
+    count = serializers.IntegerField(read_only=True)
+    next = serializers.URLField(allow_null=True, read_only=True)
+    previous = serializers.URLField(allow_null=True, read_only=True)
+    results = MyAlertSerializer(many=True, read_only=True)

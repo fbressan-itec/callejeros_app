@@ -251,3 +251,27 @@ def get_visible_alert_or_404(*, alert_id: int, viewer: Any) -> Alert:
         if not (is_author or user_has_role(viewer, MODERATOR_ROLES)):
             raise Http404
     return alert
+
+
+# -- Alertas propias (BK-09b) -----------------------------------------------------------
+
+
+def get_my_alerts_queryset(*, actor: User, status: str | None = None) -> QuerySet[Alert]:
+    """Lista "Mis alertas": las propias no borradas, de la más reciente a la más antigua.
+
+    Incluye las abiertas, las resueltas y las ocultas por Staff (el autor ve el motivo).
+    `status` filtra opcionalmente por `open` o `resolved`.
+    """
+    if not actor or not actor.is_authenticated or not actor.is_active:
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+    if status and status not in Alert.Status.values:
+        raise ValidationError({"status": [INVALID_STATUS_FILTER_ERROR]})
+
+    queryset = (
+        Alert.objects.active()
+        .filter(published_by=actor)
+        .select_related("published_by__role", "published_by__preferences")
+    )
+    if status:
+        queryset = queryset.filter(status=status)
+    return queryset.order_by("-created_at", "-id")

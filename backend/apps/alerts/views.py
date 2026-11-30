@@ -13,11 +13,14 @@ from apps.alerts.serializers import (
     AlertCreateSerializer,
     AlertMapMarkerSerializer,
     AlertSerializer,
+    MyAlertSerializer,
     PaginatedAlertSerializer,
+    PaginatedMyAlertSerializer,
 )
 from apps.alerts.services import (
     create_alert,
     get_map_alerts_queryset,
+    get_my_alerts_queryset,
     get_public_alerts_queryset,
     get_visible_alert_or_404,
 )
@@ -132,6 +135,52 @@ class AlertMapView(APIView):
     def get(self, request: Request) -> Response:
         markers = AlertMapMarkerSerializer(get_map_alerts_queryset(), many=True)
         return Response(markers.data)
+
+
+class MyAlertListView(APIView):
+    """GET /api/alerts/mine/ — "Mis alertas" del usuario autenticado."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="alerts_mine_list",
+        tags=[ALERTS_TAG],
+        summary="Listar mis alertas",
+        description=(
+            "Devuelve paginadas de a 12 (`count`, `next`, `previous`, `results`) las alertas "
+            "que publicó el usuario autenticado y no borró, de la más reciente a la más "
+            "antigua: abiertas, resueltas y ocultas por Staff (con `is_hidden` y "
+            "`hidden_reason`, el motivo que escribió Staff). Filtro opcional `status`. "
+            "Permiso: usuario autenticado (`IsAuthenticated`)."
+        ),
+        parameters=[
+            OpenApiParameter(
+                name="page",
+                type=OpenApiTypes.INT,
+                description="Número de página (12 resultados por página).",
+            ),
+            OpenApiParameter(
+                name="status",
+                type=OpenApiTypes.STR,
+                enum=Alert.Status.values,
+                description="Opcional: `open` o `resolved`.",
+            ),
+        ],
+        responses={
+            200: PaginatedMyAlertSerializer,
+            400: OpenApiResponse(description="Filtro de estado inválido."),
+            401: OpenApiResponse(description="Sin token Bearer válido o cuenta inactiva."),
+        },
+    )
+    def get(self, request: Request) -> Response:
+        alerts = get_my_alerts_queryset(
+            actor=request.user,
+            status=request.query_params.get("status"),
+        )
+        paginator = StandardPageNumberPagination()
+        page = paginator.paginate_queryset(alerts, request, view=self)
+        serializer = MyAlertSerializer(page, many=True, context={"request": request})
+        return paginator.get_paginated_response(serializer.data)
 
 
 class AlertDetailView(APIView):
