@@ -36,6 +36,7 @@ IS_SOCIABLE_REQUIRED_ERROR = "Indicá si la mascota es sociable."
 IS_NEUTERED_REQUIRED_ERROR = "Indicá si la mascota está castrada."
 PET_COMPATIBILITY_CHOICES = Pet.Compatibility.choices
 PET_STATUS_CHOICES = Pet.Status.choices
+PET_SPECIES_CHOICES = Pet.Species.choices
 
 
 class PetPublisherSerializer(serializers.ModelSerializer):

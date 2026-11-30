@@ -1,0 +1,175 @@
+"""Servicios de negocio de Alerta Callejeros (BK-09)."""
+
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from typing import Any
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
+from rest_framework.exceptions import PermissionDenied, ValidationError
+
+from apps.alerts.models import COORDINATE_DECIMAL_PLACES, Alert
+from apps.core.validators import validate_image_file
+from apps.users.models import RoleCode, User
+from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE, user_has_role
+
+MAX_TITLE_LENGTH = Alert._meta.get_field("title").max_length
+MAX_LOCATION_LENGTH = Alert._meta.get_field("location_text").max_length
+MAX_DESCRIPTION_LENGTH = Alert._meta.get_field("description").max_length
+MAX_CONTACT_PHONE_LENGTH = Alert._meta.get_field("contact_phone").max_length
+
+# 3 decimales = unos 100 m: nivel cuadra (privacidad de quien reporta).
+COORDINATE_STEP = Decimal(1).scaleb(-COORDINATE_DECIMAL_PLACES)
+LATITUDE_LIMIT = Decimal("90")
+LONGITUDE_LIMIT = Decimal("180")
+
+MODERATOR_ROLES = frozenset({RoleCode.STAFF, RoleCode.ADMIN})
+
+TITLE_REQUIRED_ERROR = "El título es obligatorio."
+TITLE_TOO_LONG_ERROR = f"El título no puede superar los {MAX_TITLE_LENGTH} caracteres."
+LOCATION_REQUIRED_ERROR = "Indicá la ubicación (calle, barrio o referencia)."
+LOCATION_TOO_LONG_ERROR = f"La ubicación no puede superar los {MAX_LOCATION_LENGTH} caracteres."
+DESCRIPTION_REQUIRED_ERROR = "La descripción es obligatoria."
+DESCRIPTION_TOO_LONG_ERROR = (
+    f"La descripción no puede superar los {MAX_DESCRIPTION_LENGTH} caracteres."
+)
+CONTACT_PHONE_REQUIRED_ERROR = "El teléfono de contacto es obligatorio."
+CONTACT_PHONE_TOO_LONG_ERROR = (
+    f"El teléfono no puede superar los {MAX_CONTACT_PHONE_LENGTH} caracteres."
+)
+SITUATION_INVALID_ERROR = "Elegí una situación válida: Perdido, Avistado o Emergencia."
+SPECIES_INVALID_ERROR = "Elegí una especie válida: perro, gato u otro animal."
+COORDINATES_REQUIRED_ERROR = 'Marcá el punto en el mapa o usá "mi ubicación".'
+LATITUDE_INVALID_ERROR = "La latitud tiene que estar entre -90 y 90."
+LONGITUDE_INVALID_ERROR = "La longitud tiene que estar entre -180 y 180."
+PHOTO_REQUIRED_ERROR = (
+    "Subí una foto del animal: es obligatoria para que los vecinos lo puedan reconocer."
+)
+
+# Campos de texto: se recortan espacios y se validan obligatorios y largos máximos.
+TEXT_FIELD_RULES: tuple[tuple[str, int, str, str], ...] = (
+    ("title", MAX_TITLE_LENGTH, TITLE_REQUIRED_ERROR, TITLE_TOO_LONG_ERROR),
+    ("location_text", MAX_LOCATION_LENGTH, LOCATION_REQUIRED_ERROR, LOCATION_TOO_LONG_ERROR),
+    (
+        "description",
+        MAX_DESCRIPTION_LENGTH,
+        DESCRIPTION_REQUIRED_ERROR,
+        DESCRIPTION_TOO_LONG_ERROR,
+    ),
+    (
+        "contact_phone",
+        MAX_CONTACT_PHONE_LENGTH,
+        CONTACT_PHONE_REQUIRED_ERROR,
+        CONTACT_PHONE_TOO_LONG_ERROR,
+    ),
+)
+
+
+def round_coordinate(value: Any) -> Decimal:
+    """Redondea una coordenada a 3 decimales (nivel cuadra).
+
+    Pasa por `str` para no arrastrar los errores de los `float` (por ejemplo, 0.1 + 0.2).
+    Lanza `InvalidOperation` si el valor no es un número.
+    """
+    return Decimal(str(value)).quantize(COORDINATE_STEP, rounding=ROUND_HALF_UP)
+
+
+def _clean_coordinate(
+    value: Any,
+    *,
+    limit: Decimal,
+    invalid_error: str,
+) -> tuple[Decimal | None, str | None]:
+    """Devuelve la coordenada redondeada o el mensaje de error que corresponde."""
+    if value is None or value == "":
+        return None, COORDINATES_REQUIRED_ERROR
+    try:
+        rounded = round_coordinate(value)
+    except (InvalidOperation, ValueError, TypeError):
+        return None, invalid_error
+    if not rounded.is_finite() or abs(rounded) > limit:
+        return None, invalid_error
+    return rounded, None
+
+
+def _validate_alert_fields(data: dict[str, Any]) -> dict[str, Any]:
+    """Normaliza y valida las reglas de negocio de una alerta nueva."""
+    cleaned: dict[str, Any] = {}
+    errors: dict[str, list[str]] = {}
+
+    for field, max_length, required_error, too_long_error in TEXT_FIELD_RULES:
+        value = data.get(field)
+        value = value.strip() if isinstance(value, str) else ""
+        if not value:
+            errors[field] = [required_error]
+        elif len(value) > max_length:
+            errors[field] = [too_long_error]
+        cleaned[field] = value
+
+    if data.get("situation") not in Alert.Situation.values:
+        errors["situation"] = [SITUATION_INVALID_ERROR]
+    cleaned["situation"] = data.get("situation")
+
+    if data.get("species") not in Alert.Species.values:
+        errors["species"] = [SPECIES_INVALID_ERROR]
+    cleaned["species"] = data.get("species")
+
+    for field, limit, invalid_error in (
+        ("latitude", LATITUDE_LIMIT, LATITUDE_INVALID_ERROR),
+        ("longitude", LONGITUDE_LIMIT, LONGITUDE_INVALID_ERROR),
+    ):
+        rounded, error = _clean_coordinate(
+            data.get(field),
+            limit=limit,
+            invalid_error=invalid_error,
+        )
+        if error:
+            errors[field] = [error]
+        cleaned[field] = rounded
+
+    if errors:
+        raise ValidationError(errors)
+    return cleaned
+
+
+def _validate_photo(photo: Any) -> Any:
+    """La foto es obligatoria: imagen real JPG, PNG o WEBP de hasta 5 MB."""
+    if not photo:
+        raise ValidationError({"photo": [PHOTO_REQUIRED_ERROR]})
+    try:
+        validate_image_file(photo)
+    except DjangoValidationError as exc:
+        raise ValidationError({"photo": exc.messages}) from exc
+    return photo
+
+
+def can_see_contact_phone(*, alert: Alert, viewer: Any) -> bool:
+    """El teléfono de una alerta es público, salvo que el autor apagó `show_phone_in_alerts`.
+
+    Aunque esté apagado, lo siguen viendo el autor y Staff o Admin (para moderar).
+    """
+    if viewer is not None and getattr(viewer, "is_authenticated", False):
+        if viewer.pk == alert.published_by_id or user_has_role(viewer, MODERATOR_ROLES):
+            return True
+    preferences = getattr(alert.published_by, "preferences", None)
+    return preferences is None or preferences.show_phone_in_alerts
+
+
+@transaction.atomic
+def create_alert(*, actor: User, data: dict[str, Any], photo: Any) -> Alert:
+    """Publica una alerta al instante (sin revisión previa): Staff la modera después.
+
+    Publicar exige cuenta activa. Las coordenadas se guardan redondeadas a nivel cuadra.
+    """
+    if not actor or not actor.is_authenticated or not actor.is_active:
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+    cleaned = _validate_alert_fields(data)
+    valid_photo = _validate_photo(photo)
+
+    return Alert.objects.create(
+        **cleaned,
+        photo=valid_photo,
+        status=Alert.Status.OPEN,
+        published_by=actor,
+        is_active=True,
+    )
