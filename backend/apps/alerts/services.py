@@ -13,6 +13,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.alerts.models import COORDINATE_DECIMAL_PLACES, Alert
 from apps.core.validators import validate_image_file
+from apps.notifications.services import notify_alert_hidden, notify_alert_resolved_by_staff
 from apps.users.models import RoleCode, User
 from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE, user_has_role
 
@@ -392,6 +393,10 @@ def resolve_alert(*, alert: Alert, actor: User) -> Alert:
     locked.resolved_by = actor
     locked.resolved_at = timezone.now()
     locked.save(update_fields=["status", "resolved_by", "resolved_at", "updated_at"])
+
+    # Si la resolvió otra persona (Staff o Admin), se le avisa al autor (BK-09d).
+    if actor.pk != locked.published_by_id:
+        notify_alert_resolved_by_staff(alert=locked)
     return locked
 
 
@@ -493,4 +498,5 @@ def hide_alert(*, alert: Alert, actor: User, reason: str = "") -> Alert:
     locked.save(
         update_fields=["is_hidden", "hidden_by", "hidden_reason", "hidden_at", "updated_at"]
     )
+    notify_alert_hidden(alert=locked)
     return locked

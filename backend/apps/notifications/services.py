@@ -15,6 +15,7 @@ from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE
 
 if TYPE_CHECKING:
     from apps.adoptions.models import AdoptionRequest
+    from apps.alerts.models import Alert
     from apps.pets.models import Pet
 
 MAX_TITLE_LENGTH = 200
@@ -286,5 +287,33 @@ def notify_adoption_request_rejected(
         text=text,
         tag=Notification.Tag.ADOPTION,
         link=f"/solicitudes/{adoption_request.pk}",
+        preference_field="notify_requests_and_posts",
+    )
+
+
+def notify_alert_hidden(*, alert: "Alert") -> Notification | None:
+    """Avisa al autor que Staff ocultó su alerta, con el motivo (BK-09d)."""
+    reason = (alert.hidden_reason or "").strip().rstrip(".")
+    return create_notification(
+        recipient=alert.published_by,
+        title=f"Ocultamos tu alerta «{alert.title}»",
+        text=f"Motivo: {reason}. Ya no se ve en el listado ni en el mapa.",
+        tag=Notification.Tag.POST,
+        link="/mis-alertas",
+        preference_field="notify_requests_and_posts",
+    )
+
+
+def notify_alert_resolved_by_staff(*, alert: "Alert") -> Notification | None:
+    """Avisa al autor que Staff o Admin marcó su alerta como resuelta (BK-09d)."""
+    return create_notification(
+        recipient=alert.published_by,
+        title=f"Tu alerta «{alert.title}» se marcó como resuelta",
+        text=(
+            "El equipo de Callejeros la marcó como resuelta: ya no aparece en el mapa. "
+            "¡Gracias por avisar!"
+        ),
+        tag=Notification.Tag.POST,
+        link=f"/alertas/{alert.pk}",
         preference_field="notify_requests_and_posts",
     )
