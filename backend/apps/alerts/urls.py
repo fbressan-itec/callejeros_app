@@ -1,0 +1,13 @@
+"""Rutas de la API de alertas (`/api/alerts/`)."""
+
+from django.urls import path
+
+from apps.alerts.views import AlertDetailView, AlertListCreateView, AlertMapView
+
+app_name = "alerts"
+
+urlpatterns = [
+    path("", AlertListCreateView.as_view(), name="alert-list-create"),
+    path("map/", AlertMapView.as_view(), name="alert-map"),
+    path("<int:alert_id>/", AlertDetailView.as_view(), name="alert-detail"),
+]

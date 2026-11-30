@@ -324,15 +324,15 @@ erDiagram
     User ||--o{ Notification : "recibe"
     Alert {
         int id PK
-        string title
+        string title "hasta 100"
         string situation "lost|sighted|emergency"
         string species "dog|cat|other"
-        string location_text "ej. Plaza Roca"
-        decimal latitude "3 decimales: nivel cuadra"
-        decimal longitude "3 decimales: nivel cuadra"
-        string description
-        string contact_phone
-        string photo "obligatoria, hasta 5 MB"
+        string location_text "hasta 150, ej. Plaza Roca"
+        decimal latitude "6,3: nivel cuadra"
+        decimal longitude "6,3: nivel cuadra"
+        string description "hasta 500"
+        string contact_phone "hasta 30"
+        string photo "obligatoria, JPG/PNG/WEBP hasta 5 MB"
         string status "open|resolved"
         int published_by_id FK
         int resolved_by_id FK "autor o Staff"
@@ -399,7 +399,8 @@ erDiagram
 - **Revisión antes vs. moderación después:** `Pet` y `Product` pasan por revisión antes de publicarse (estados + historial `*StatusLog`). `Alert` y `Comment` se publican al instante y Staff los modera después con `is_hidden`, `hidden_by_id`, `hidden_reason` y `hidden_at`.
 - **Dos bajas lógicas distintas:** `is_active = False` → lo borró su autor; `is_hidden = True` → lo ocultó Staff, con motivo.
 - **Coordenadas:** el back redondea latitud y longitud a 3 decimales (unos 100 m, nivel cuadra) antes de guardarlas.
-- **Teléfono de la alerta:** se guarda siempre; la API no lo devuelve si el autor apagó `show_phone_in_alerts`.
+- **Teléfono de la alerta:** se guarda siempre; la API no lo devuelve si el autor apagó `show_phone_in_alerts` (salvo al propio autor y a Staff o Admin, que moderan).
+- **Qué alertas se ven:** el listado, el mapa y la ficha públicos no muestran las borradas (`is_active = False`), las ocultas (`is_hidden = True`) ni las de un usuario desactivado (se ocultan sin tocar los datos: al reactivarlo vuelven solas). Una oculta o de un usuario desactivado la siguen viendo en su ficha su autor y Staff o Admin.
 - **Alerta resuelta:** sale del mapa y del listado por defecto (hay un filtro para verla); sus comentarios quedan como historial.
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 

@@ -69,6 +69,7 @@ LOCAL_APPS = [
     "apps.pets",
     "apps.adoptions",
     "apps.notifications",
+    "apps.alerts",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -216,6 +217,12 @@ SPECTACULAR_SETTINGS = {
         "PetStatusEnum": "apps.pets.serializers.PET_STATUS_CHOICES",
         "AdoptionRequestStatusEnum": ("apps.adoptions.serializers.ADOPTION_REQUEST_STATUS_CHOICES"),
         "NotificationTagEnum": "apps.notifications.serializers.NOTIFICATION_TAG_CHOICES",
+        # Mascotas y alertas tienen un campo `species` con opciones distintas (las alertas
+        # suman "otro animal"): cada uno lleva su nombre para que no choquen en el esquema.
+        "PetSpeciesEnum": "apps.pets.serializers.PET_SPECIES_CHOICES",
+        "AlertSituationEnum": "apps.alerts.serializers.ALERT_SITUATION_CHOICES",
+        "AlertSpeciesEnum": "apps.alerts.serializers.ALERT_SPECIES_CHOICES",
+        "AlertStatusEnum": "apps.alerts.serializers.ALERT_STATUS_CHOICES",
     },
 }
 

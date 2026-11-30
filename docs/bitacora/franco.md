@@ -612,3 +612,30 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** captura de la base para DB-02a; mandar el correo al profesor con los enlaces.
 - **PR:** #185
 - **IA usada:** Claude Code — para revisar la Wiki, sacar las capturas, verificar los enlaces y redactar el borrador del correo.
+
+## 2026-11-29 — División de BK-09 y BK-09a: publicar y ver alertas
+
+- **Tarjeta:** #12 (BK-09) y su sub-tarjeta #187 (BK-09a)
+- **Rama:** feature/bk09-187-publicar-alertas
+- **Área:** back / db / test / docs
+- **Qué hice:**
+  - Dividí la épica BK-09 en 4 sub-tarjetas por funcionalidad: BK-09a publicar y ver alertas (#187), BK-09b el autor gestiona sus alertas (#188), BK-09c moderación de Staff (#189) y BK-09d notificaciones al autor (#190). Las colgué de #12 y las ubiqué en el tablero.
+  - App `apps.alerts` con el modelo `Alert` según el diseño de DB-01: situación, especie, ubicación, latitud y longitud con 3 decimales, foto obligatoria, estado abierta o resuelta, y los campos de resolución y de moderación. Migración nueva, admin de Django sin borrado físico e índice `status + situation + created_at`.
+  - `POST /api/alerts/` con cuenta: foto obligatoria (≤ 5 MB) y coordenadas obligatorias, redondeadas a nivel cuadra en el servicio. Se publica al instante.
+  - Listado público paginado (por defecto solo abiertas, filtros por situación y estado), mapa sin paginar con solo las abiertas y ficha.
+  - El teléfono no sale si el autor apagó "Mostrar mi teléfono en mis alertas". Lo siguen viendo el autor y Staff o Admin.
+  - `seed`: las 4 alertas del maquetado (abiertas) y 2 resueltas, con fotos reales en `apps/alerts/seed_images/` y coordenadas aproximadas de Río Cuarto.
+  - Tests de pytest de cada regla y documentación en `docs/base-de-datos.md`, `docs/api.md` y `docs/desarrollo.md`.
+- **Decisiones tomadas:**
+  - Una alerta resuelta es final (no se reabre) y ocultar también (como una mascota rechazada); el motivo de ocultar es opcional, con uno genérico.
+  - Sin tabla de historial para las alertas: los campos `resolved_*` y `hidden_*` ya guardan quién y cuándo, como estaba en DB-01.
+  - Las borradas, las ocultas y las de usuarios desactivados no se ven en lo público; la ficha de una oculta la siguen viendo su autor y Staff o Admin.
+  - No se avisa a terceros de alertas cercanas: los usuarios no tienen coordenadas para calcular la cercanía. BK-09d solo avisa al autor.
+  - El `seed` recalcula las fechas en cada corrida (la demo siempre muestra "hace 18 min") y respeta las alertas que se resolvieron, ocultaron o borraron desde la app.
+- **Problemas y cómo los resolví:**
+  - En mi compu fallaban 29 tests que no tenían que ver con alertas: al `.venv` le faltaban partes de Pillow y PyJWT. Lo reinstalé desde `uv.lock` (`uv sync --reinstall`) y pasaron los 482.
+  - Swagger avisaba de un choque de nombres entre la especie de mascotas y la de alertas; le di un nombre propio a cada una (`PetSpeciesEnum`, `AlertSpeciesEnum`).
+  - El mapa fallaba al combinar `only()` con el `select_related` del listado; lo saqué para el mapa, que no necesita al autor.
+- **Pendiente:** BK-09b, BK-09c y BK-09d. Anotar los autores de las fotos de Unsplash para los créditos de la Wiki (el id de cada foto quedó en `apps/alerts/seed.py`).
+- **PR:** pendiente
+- **IA usada:** Claude Code — para proponer la división de la épica, programar y testear la sub-tarjeta y redactar la documentación.

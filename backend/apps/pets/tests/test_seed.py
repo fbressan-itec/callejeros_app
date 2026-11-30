@@ -173,7 +173,8 @@ def cloudinary_uploads(settings, monkeypatch) -> list[str]:
 
     def fake_upload(content, folder: str = "", **options) -> dict:
         stem = PurePosixPath(content.name).stem
-        uploads.append(stem)
+        # Se guarda con la carpeta: el seed completo también sube fotos de otras apps.
+        uploads.append(f"{folder}/{stem}")
         return {"public_id": f"{folder}/{stem}_x7k2pq"}
 
     monkeypatch.setattr(cloudinary.uploader, "upload", fake_upload)
@@ -190,10 +191,11 @@ def test_seed_does_not_upload_photos_again_to_cloudinary(
     """En Render el seed corre en cada arranque: no tiene que volver a subir las fotos."""
     _run_seed()
     first_uploads = len(cloudinary_uploads)
+    pet_uploads = [name for name in cloudinary_uploads if "/pets/" in name]
 
     _run_seed()
 
-    assert first_uploads == PetPhoto.objects.count() == 10
+    assert len(pet_uploads) == PetPhoto.objects.count() == 10
     assert len(cloudinary_uploads) == first_uploads
     loki_names = [photo.image.name for photo in Pet.objects.get(name="Loki").photos.active()]
     assert sorted(loki_names) == [

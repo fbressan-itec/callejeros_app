@@ -62,6 +62,15 @@ Detalle de cada endpoint: permisos, parámetros y reglas. La documentación inte
 | `POST /api/adoption-requests/{id}/reject/` | Staff o Admin (`IsStaffOrAdmin`) | Desaprueba una solicitud en `pending` (permitido incluso si la mascota ya fue adoptada o dada de baja, para no dejar solicitudes colgadas): requiere `rejection_reason` (motivo para el solicitante, hasta 400 caracteres), pasa a `rejected`, registra `reviewed_by` y `reviewed_at` y mantiene `foster_contact` en `null`. Si no está `pending`, devuelve `400`. |
 
 
+## Endpoints de alertas (`/api/alerts/`)
+
+| Método y ruta | Permiso | Qué hace |
+| :--- | :--- | :--- |
+| `GET /api/alerts/` | Público (`AllowAny`) | Lista paginada de a 12 (`{ count, next, previous, results }`, `?page=2`) de las alertas, de la más reciente a la más antigua. Por defecto solo las abiertas; con `?status=resolved`, solo las resueltas (no se mezclan). Filtro opcional `?situation=lost\|sighted\|emergency`; un filtro inválido responde `400`. No incluye las borradas, las ocultas por Staff ni las de usuarios desactivados. `contact_phone` es `null` si el autor apagó "Mostrar mi teléfono en mis alertas". |
+| `POST /api/alerts/` | Sesión activa (`IsAuthenticated`) | Publica al instante (sin revisión previa) una alerta en `multipart/form-data`: `title`, `situation`, `species` (`dog`, `cat` u `other`), `location_text`, `latitude`, `longitude`, `description`, `contact_phone` y `photo` (obligatoria, JPG/PNG/WEBP ≤ 5 MB). Las coordenadas son obligatorias y se guardan redondeadas a 3 decimales (nivel cuadra, unos 100 m). Nace `open`. |
+| `GET /api/alerts/map/` | Público (`AllowAny`) | Marcadores del mapa, sin paginar: todas las alertas abiertas con `id`, `title`, `situation`, `latitude` y `longitude`. Una alerta resuelta, oculta o borrada no aparece. |
+| `GET /api/alerts/{id}/` | Público (`AllowAny`) · Autor o Staff/Admin si está oculta | Ficha de una alerta abierta o resuelta, con el autor y su insignia de rol. Una borrada responde `404` para todos; una oculta por Staff o de un usuario desactivado, `404` salvo para su autor, Staff y Admin. Nunca expone los datos de moderación. |
+
 ## Endpoints de notificaciones (`/api/notifications/`)
 
 | Método y ruta | Permiso | Qué hace |
