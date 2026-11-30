@@ -639,3 +639,24 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-09b, BK-09c y BK-09d. Anotar los autores de las fotos de Unsplash para los créditos de la Wiki (el id de cada foto quedó en `apps/alerts/seed.py`).
 - **PR:** pendiente
 - **IA usada:** Claude Code — para proponer la división de la épica, programar y testear la sub-tarjeta y redactar la documentación.
+
+## 2026-11-30 — BK-09b: el autor gestiona sus alertas
+
+- **Tarjeta:** #188 (BK-09b), de la épica #12 (BK-09)
+- **Rama:** feature/bk09-188-gestionar-mis-alertas
+- **Área:** back / test / docs
+- **Qué hice:**
+  - Mergeé el PR #191 de BK-09a y arranqué BK-09b desde `develop` actualizado.
+  - `GET /api/alerts/mine/` ("Mis alertas"): las propias que no se borraron, también las resueltas y las ocultas por Staff, con el motivo.
+  - `PATCH /api/alerts/{id}/`: el autor edita lo que manda (y puede cambiar la foto); las coordenadas se vuelven a redondear. `DELETE /api/alerts/{id}/`: baja lógica.
+  - `POST /api/alerts/{id}/resolve/`: la resuelven el autor, Staff o Admin, y guarda quién y cuándo.
+  - Tests de pytest de cada regla, `docs/api.md`, `docs/base-de-datos.md` y la tabla de endpoints del README.
+- **Decisiones tomadas:**
+  - Editar y borrar son solo del autor: Staff y Admin moderan ocultando (BK-09c), no editando.
+  - Una alerta resuelta u oculta ya no se edita ni se resuelve; borrarla sí se puede.
+  - En "Mis alertas" el autor ve el motivo de una alerta oculta, pero no quién la ocultó (como el rechazo de una mascota).
+  - Para editar reusé la validación de publicar con un modo parcial (valida solo lo que llega), así las reglas están escritas una sola vez.
+- **Problemas y cómo los resolví:** en BK-09a no había sumado las alertas a la tabla de endpoints del README; las agregué en este PR.
+- **Pendiente:** BK-09c (moderación) y BK-09d (notificaciones al autor). En la tabla de endpoints del README faltan también los de notificaciones (BK-08a).
+- **PR:** pendiente
+- **IA usada:** Claude Code — para programar y testear la sub-tarjeta y redactar la documentación.
