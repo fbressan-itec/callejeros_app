@@ -14,6 +14,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.core.review import ReviewWorkflow
 from apps.core.validators import validate_image_file
+from apps.notifications.services import notify_pet_approved, notify_pet_rejected
 from apps.pets.models import Favorite, Pet, PetHealth, PetPhoto, PetStatusLog
 from apps.pets.permissions import (
     PUBLIC_PET_STATUSES,
@@ -536,6 +537,20 @@ class PetReviewWorkflow(ReviewWorkflow):
 
     log_model = PetStatusLog
     log_object_field = "pet"
+
+    def on_approved(self, *, obj: Pet, actor: Any) -> None:
+        """Notifica al autor que su mascota ya está publicada en el catálogo (BK-08b)."""
+        notify_pet_approved(pet=obj)
+
+    def on_rejected(self, *, obj: Pet, actor: Any) -> None:
+        """Notifica al autor el motivo del rechazo tomando el último `PetStatusLog` (BK-08b)."""
+        last_log = (
+            PetStatusLog.objects.filter(pet=obj, new_status=Pet.Status.REJECTED)
+            .order_by("-created_at", "-id")
+            .first()
+        )
+        reason = last_log.note if last_log is not None else ""
+        notify_pet_rejected(pet=obj, reason=reason)
 
 
 pet_review_workflow = PetReviewWorkflow()
