@@ -33,6 +33,16 @@ class News(BaseModel):
         related_name="news",
         verbose_name="autor",
     )
+    # Vacíos mientras la noticia está activa.
+    deactivated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="deactivated_news",
+        verbose_name="dada de baja por",
+        null=True,
+        blank=True,
+    )
+    deactivated_at = models.DateTimeField("dada de baja el", null=True, blank=True)
 
     class Meta:
         verbose_name = "noticia"

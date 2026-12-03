@@ -752,3 +752,21 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** revisar y mergear los PR en orden, y cerrar la épica #16.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — BK-13d: quién da de baja una noticia
+
+- **Tarjeta:** #202 (BK-13d), de la épica #16 (BK-13)
+- **Rama:** feature/bk13-202-quien-da-de-baja
+- **Área:** back / db / test / docs
+- **Qué hice:**
+  - Revisé las decisiones de BK-13a, BK-13b y BK-13c y mergeé sus PR (#199, #200 y #201).
+  - `News` guarda quién la dio de baja y cuándo, por la API y desde el admin de Django (migración nueva).
+  - Tests y documentación.
+- **Decisiones tomadas:**
+  - El dato se ve solo en el admin de Django, y al reactivar se vacía.
+  - Las noticias de un usuario desactivado siguen ocultas sin darlas de baja, para que vuelvan solas.
+  - Para una noticia dada de baja, FR-16 usa el mensaje del maquetado.
+- **Problemas y cómo los resolví:** ninguno.
+- **Pendiente:** cerrar la épica #16 al mergear este PR.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.

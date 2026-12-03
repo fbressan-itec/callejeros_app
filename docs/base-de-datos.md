@@ -317,6 +317,7 @@ erDiagram
     User ||--o{ Alert : "resuelve"
     User ||--o{ Alert : "oculta"
     User ||--o{ News : "escribe"
+    User |o--o{ News : "da de baja"
     Alert |o--o{ Comment : "tiene"
     News |o--o{ Comment : "tiene"
     User ||--o{ Comment : "escribe"
@@ -355,6 +356,8 @@ erDiagram
         string place "opcional, hasta 150"
         string photo "obligatoria, JPG/PNG/WEBP hasta 5 MB"
         int author_id FK
+        int deactivated_by_id FK "vacío si está activa"
+        datetime deactivated_at "vacío si está activa"
         bool is_active
         datetime created_at
         datetime updated_at
@@ -407,6 +410,7 @@ erDiagram
 - **Avisos al autor:** cuando Staff oculta su alerta, o cuando Staff o Admin la resuelven, el autor recibe una `Notification` (etiqueta `post`, respeta `notify_requests_and_posts`).
 - **Noticias:** se publican al instante, sin borradores ni revisión. El listado y el detalle públicos no muestran las dadas de baja (`is_active = False`) ni las de un usuario desactivado (se ocultan para todos sin tocar los datos: al reactivarlo vuelven solas). Si el autor pierde el rol, la noticia sigue visible, pero ya no puede gestionarla.
 - **Editar y dar de baja noticias:** el autor, mientras sea Refugio verificado, Staff o Admin; Staff y Admin, todas. La baja es lógica (`is_active = False`). Una noticia de un usuario desactivado no se puede gestionar por la API hasta reactivarlo.
+- **Quién dio de baja una noticia:** al darla de baja (por la API o desde el admin de Django) se guardan `deactivated_by_id` y `deactivated_at`; al reactivarla, se vacían. Solo se ven en el admin de Django. Las dadas de baja antes de este cambio no tienen el dato.
 - **Aviso de noticia nueva:** al publicarla por la API, cada usuario activo con `notify_news_and_events` activada, menos el autor, recibe una `Notification` (etiqueta `community`).
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
