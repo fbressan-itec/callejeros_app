@@ -1,0 +1,139 @@
+"""Servicios de negocio de los comentarios de alertas y noticias (BK-10)."""
+
+from typing import Any
+
+from django.db import transaction
+from django.db.models import QuerySet
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied, ValidationError
+
+from apps.alerts.models import Alert
+from apps.alerts.services import MODERATOR_ROLES, get_visible_alert_or_404
+from apps.comments.models import Comment, visible_comments_filter
+from apps.news.models import News
+from apps.news.services import get_public_news_or_404, get_public_news_queryset
+from apps.users.models import RoleCode, User
+from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE, user_has_role
+
+MAX_TEXT_LENGTH = Comment._meta.get_field("text").max_length
+
+TEXT_REQUIRED_ERROR = "Escribí un comentario."
+TEXT_TOO_LONG_ERROR = f"El comentario no puede superar los {MAX_TEXT_LENGTH} caracteres."
+ALERT_RESOLVED_ERROR = "La alerta está resuelta: ya no recibe comentarios nuevos ni cambios."
+ALERT_NOT_PUBLIC_ERROR = "La alerta no está visible: no recibe comentarios nuevos ni cambios."
+
+
+# -- Datos del autor --------------------------------------------------------------------
+
+
+def get_author_display_name(author: User) -> str:
+    """Nombre corto que ven los demás: nombre e inicial del apellido ("Carla M.").
+
+    Un Refugio verificado es una institución, no una persona: se muestra completo.
+    """
+    if author.role.code == RoleCode.VERIFIED_SHELTER:
+        return f"{author.first_name} {author.last_name}".strip()
+    initial = author.last_name.strip()[:1].upper()
+    return f"{author.first_name} {initial}." if initial else author.first_name
+
+
+def get_author_photo(author: User) -> str | None:
+    """Foto del autor, o `None` si no tiene o si eligió no mostrarla en los comentarios."""
+    preferences = getattr(author, "preferences", None)
+    if preferences is not None and not preferences.show_photo_in_comments:
+        return None
+    return author.photo or None
+
+
+# -- Leer y comentar (BK-10a) -----------------------------------------------------------
+
+
+def _is_public_alert(alert: Alert) -> bool:
+    return not alert.is_hidden and alert.published_by.is_active
+
+
+def get_alert_for_comments_or_404(*, alert_id: int, viewer: Any) -> Alert:
+    """Alerta cuyos comentarios puede leer `viewer`.
+
+    Si está oculta o su autor está desactivado, solo los leen Staff y Admin (ni siquiera
+    el autor de la alerta).
+    """
+    alert = get_visible_alert_or_404(alert_id=alert_id, viewer=viewer)
+    if not _is_public_alert(alert) and not user_has_role(viewer, MODERATOR_ROLES):
+        raise Http404
+    return alert
+
+
+def get_news_for_comments_or_404(*, news_id: int) -> News:
+    """Noticia cuyos comentarios se pueden leer; 404 si la noticia no se ve."""
+    return get_public_news_or_404(news_id=news_id)
+
+
+def get_visible_comments_queryset(
+    *,
+    alert: Alert | None = None,
+    news: News | None = None,
+) -> QuerySet[Comment]:
+    """Comentarios visibles de una alerta o de una noticia, del más viejo al más nuevo."""
+    target = {"alert": alert} if alert is not None else {"news": news}
+    return (
+        Comment.objects.filter(visible_comments_filter(), **target)
+        .select_related("author__role", "author__preferences")
+        .order_by("created_at", "id")
+    )
+
+
+def _clean_text(text: Any) -> str:
+    cleaned = text.strip() if isinstance(text, str) else ""
+    # Algunos clientes mandan los saltos de línea como `\r\n`: cuentan como uno solo.
+    cleaned = cleaned.replace("\r\n", "\n")
+    if not cleaned:
+        raise ValidationError({"text": [TEXT_REQUIRED_ERROR]})
+    if len(cleaned) > MAX_TEXT_LENGTH:
+        raise ValidationError({"text": [TEXT_TOO_LONG_ERROR]})
+    return cleaned
+
+
+def _ensure_active_user(actor: Any) -> None:
+    if not actor or not actor.is_authenticated or not actor.is_active:
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+
+def _lock_open_target(*, alert_id: int | None, news_id: int | None) -> None:
+    """Bloquea la alerta o la noticia y controla que admita comentarios.
+
+    Se vuelve a leer de la base: pudo cambiar entre la consulta de la vista y este momento.
+    """
+    if alert_id is None:
+        get_object_or_404(get_public_news_queryset().select_for_update(of=("self",)), pk=news_id)
+        return
+    locked = get_object_or_404(
+        Alert.objects.active().select_related("published_by").select_for_update(of=("self",)),
+        pk=alert_id,
+    )
+    if not _is_public_alert(locked):
+        raise ValidationError({"detail": [ALERT_NOT_PUBLIC_ERROR]})
+    if locked.status == Alert.Status.RESOLVED:
+        raise ValidationError({"detail": [ALERT_RESOLVED_ERROR]})
+
+
+@transaction.atomic
+def create_comment(
+    *,
+    actor: User,
+    text: str,
+    alert: Alert | None = None,
+    news: News | None = None,
+) -> Comment:
+    """Publica un comentario al instante (sin revisión previa) en una alerta o una noticia.
+
+    Exige cuenta activa, con cualquier rol.
+    """
+    _ensure_active_user(actor)
+    cleaned = _clean_text(text)
+    _lock_open_target(
+        alert_id=alert.pk if alert is not None else None,
+        news_id=news.pk if news is not None else None,
+    )
+    return Comment.objects.create(author=actor, text=cleaned, alert=alert, news=news)

@@ -5,13 +5,14 @@ from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.alerts.models import COORDINATE_DECIMAL_PLACES, Alert
+from apps.comments.models import visible_comments_filter
 from apps.core.validators import validate_image_file
 from apps.notifications.services import notify_alert_hidden, notify_alert_resolved_by_staff
 from apps.users.models import RoleCode, User
@@ -192,6 +193,24 @@ def create_alert(*, actor: User, data: dict[str, Any], photo: Any) -> Alert:
     )
 
 
+# -- Contador de comentarios (BK-10a) ---------------------------------------------------
+
+
+def _with_comments_count(queryset: QuerySet[Alert]) -> QuerySet[Alert]:
+    """Suma `comments_count` en la misma consulta (sin una consulta por alerta)."""
+    return queryset.annotate(
+        comments_count=Count("comments", filter=visible_comments_filter("comments__"))
+    )
+
+
+def get_comments_count(alert: Alert) -> int:
+    """Cantidad de comentarios visibles; usa el valor de la consulta si ya lo trae."""
+    annotated = getattr(alert, "comments_count", None)
+    if annotated is not None:
+        return annotated
+    return alert.comments.filter(visible_comments_filter()).count()
+
+
 # -- Consultas públicas: listado, mapa y ficha (BK-09a) ---------------------------------
 
 INVALID_SITUATION_FILTER_ERROR = "Filtro de situación inválido: usá lost, sighted o emergency."
@@ -229,7 +248,9 @@ def get_public_alerts_queryset(
     if errors:
         raise ValidationError(errors)
 
-    queryset = _public_alerts_queryset().filter(status=status or Alert.Status.OPEN)
+    queryset = _with_comments_count(_public_alerts_queryset()).filter(
+        status=status or Alert.Status.OPEN
+    )
     if situation:
         queryset = queryset.filter(situation=situation)
     return queryset.order_by("-created_at", "-id")
@@ -282,7 +303,7 @@ def get_my_alerts_queryset(*, actor: User, status: str | None = None) -> QuerySe
         raise ValidationError({"status": [INVALID_STATUS_FILTER_ERROR]})
 
     queryset = (
-        Alert.objects.active()
+        _with_comments_count(Alert.objects.active())
         .filter(published_by=actor)
         .select_related("published_by__role", "published_by__preferences")
     )
@@ -442,7 +463,7 @@ def get_moderation_queryset(
     if errors:
         raise ValidationError(errors)
 
-    queryset = Alert.objects.active().select_related(
+    queryset = _with_comments_count(Alert.objects.active()).select_related(
         "published_by__role",
         "published_by__preferences",
         "resolved_by__role",

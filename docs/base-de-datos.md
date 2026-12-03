@@ -321,7 +321,7 @@ erDiagram
     Alert |o--o{ Comment : "tiene"
     News |o--o{ Comment : "tiene"
     User ||--o{ Comment : "escribe"
-    User ||--o{ Comment : "oculta"
+    User |o--o{ Comment : "oculta"
     User ||--o{ Notification : "recibe"
     Alert {
         int id PK
@@ -367,7 +367,7 @@ erDiagram
         int alert_id FK "uno de los dos"
         int news_id FK "uno de los dos"
         int author_id FK
-        string text
+        string text "hasta 500"
         bool is_hidden
         int hidden_by_id FK
         string hidden_reason
@@ -412,6 +412,8 @@ erDiagram
 - **Editar y dar de baja noticias:** el autor, mientras sea Refugio verificado, Staff o Admin; Staff y Admin, todas. La baja es lógica (`is_active = False`). Una noticia de un usuario desactivado no se puede gestionar por la API hasta reactivarlo.
 - **Quién dio de baja una noticia:** al darla de baja (por la API o desde el admin de Django) se guardan `deactivated_by_id` y `deactivated_at`; al reactivarla, se vacían. Solo se ven en el admin de Django. Las dadas de baja antes de este cambio no tienen el dato.
 - **Aviso de noticia nueva:** al publicarla por la API, cada usuario activo con `notify_news_and_events` activada, menos el autor, recibe una `Notification` (etiqueta `community`).
+- **Comentarios:** cualquiera los lee y cualquier usuario con cuenta comenta (hasta 500 caracteres). No se muestran ni se cuentan los borrados, los ocultos ni los de un usuario desactivado (vuelven solos al reactivarlo). Se muestra el nombre y la inicial del apellido (un refugio, completo) y la foto solo si `show_photo_in_comments` está activada.
+- **Dónde se comenta:** una alerta resuelta conserva sus comentarios como historial, pero no recibe nuevos. Los de una alerta oculta o de un usuario desactivado los leen solo Staff y Admin, y nadie agrega. Los de una noticia que no se ve tampoco se ven, y vuelven con ella.
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
 ## Índices

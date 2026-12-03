@@ -87,6 +87,18 @@ Detalle de cada endpoint: permisos, parámetros y reglas. La documentación inte
 | `PATCH /api/news/{id}/` | Autor (Refugio verificado, Staff o Admin) · Staff y Admin, todas | Edita los campos que llegan, en `multipart/form-data` o JSON (sin foto). Si llega `photo`, reemplaza a la anterior. Un Refugio sobre una noticia ajena, o un autor que perdió el rol, reciben `403`. |
 | `DELETE /api/news/{id}/` | Igual que `PATCH` | Da de baja la noticia con baja lógica (`is_active=False`, `204`). |
 
+## Endpoints de comentarios
+
+| Endpoint | Permiso | Qué hace |
+| :--- | :--- | :--- |
+| `GET /api/alerts/{id}/comments/` | Público (`AllowAny`) · Solo Staff o Admin si la alerta está oculta o su autor, desactivado | Lista paginada de a 12 (`{ count, next, previous, results }`, `?page=2`) de los comentarios de una alerta, del más viejo al más nuevo, con `id`, `text`, `author` y `created_at`. No incluye los borrados, los ocultos ni los de usuarios desactivados. |
+| `GET /api/news/{id}/comments/` | Público (`AllowAny`) | Lo mismo para una noticia. Si está dada de baja o su autor está desactivado, responde `404` para todos. |
+| `POST /api/alerts/{id}/comments/` · `POST /api/news/{id}/comments/` | Sesión activa (`IsAuthenticated`) | Publica un comentario al instante, sin revisión: `text` (texto simple, hasta 500). Una alerta resuelta no recibe comentarios (`400`); una oculta o de un usuario desactivado, tampoco (`400` a Staff y Admin, `404` al resto). |
+
+**Autor de un comentario:** `display_name` es el nombre y la inicial del apellido ("Carla M."); el de un refugio verificado va completo. `photo` es `null` si no tiene o si apagó "Mostrar mi foto en los comentarios". El apellido completo no se devuelve.
+
+**Cantidad de comentarios:** las alertas suman `comments_count` (solo los visibles). En una noticia, la cantidad es el `count` de su lista.
+
 ## Endpoints de notificaciones (`/api/notifications/`)
 
 | Método y ruta | Permiso | Qué hace |
