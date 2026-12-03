@@ -77,6 +77,14 @@ Detalle de cada endpoint: permisos, parámetros y reglas. La documentación inte
 | `GET /api/alerts/moderation/` | Staff o Admin (`IsStaffOrAdmin`) | Pestaña de alertas del panel de Staff: lista paginada de a 12 (`?page=2`) de todas las alertas no borradas, de la más reciente a la más antigua (abiertas, resueltas, ocultas y las de usuarios desactivados, con `author_is_active`). Suma `resolved_by`, `is_hidden`, `hidden_by`, `hidden_reason` y `hidden_at`. Filtros opcionales `?status=open\|resolved`, `?situation=` y `?hidden=true\|false`; uno inválido responde `400`. |
 | `POST /api/alerts/{id}/hide/` | Staff o Admin (`IsStaffOrAdmin`) | Oculta una alerta (`is_hidden=True`) y guarda `hidden_by`, `hidden_at` y el motivo (`reason`, opcional, hasta 255 caracteres; si llega vacío se guarda uno genérico). Sale del listado, del mapa y de la ficha pública; el autor la sigue viendo en "Mis alertas" con el motivo. Ocultar es final (una ya oculta responde `400`); también se puede ocultar una resuelta. |
 
+## Endpoints de noticias (`/api/news/`)
+
+| Endpoint | Permiso | Qué hace |
+| :--- | :--- | :--- |
+| `GET /api/news/` | Público (`AllowAny`) | Lista paginada de a 12 (`{ count, next, previous, results }`, `?page=2`) de las noticias completas, de la más nueva a la más antigua, con el autor y su insignia de rol. No incluye las dadas de baja ni las de usuarios desactivados. |
+| `POST /api/news/` | Refugio verificado, Staff o Admin (`IsShelterStaffOrAdmin`) | Publica al instante una noticia en `multipart/form-data`: `title` (hasta 100), `summary` (hasta 300), `body` (hasta 5000; una línea vacía separa párrafos), `tag_label` (hasta 40), `tag_color` (`emerald` o `blue`), `place` (opcional, hasta 150) y `photo` (JPG, PNG o WEBP, hasta 5 MB). Un Miembro recibe `403`; sin sesión, `401`. |
+| `GET /api/news/{id}/` | Público (`AllowAny`) | Noticia completa. Si está dada de baja o su autor está desactivado, responde `404` para todos. |
+
 ## Endpoints de notificaciones (`/api/notifications/`)
 
 | Método y ruta | Permiso | Qué hace |

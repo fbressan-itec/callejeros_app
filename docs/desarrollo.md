@@ -57,9 +57,9 @@ uv run python manage.py runserver     # levanta el back en http://localhost:8000
 
 **Datos de prueba (`seed`):** cada app guarda los suyos en su propio `seed.py` (por ejemplo, `apps/users/seed.py`), con una función `run()` que los crea o actualiza sin duplicar y devuelve un resumen. El comando `seed` encuentra el `seed.py` de cada app y los ejecuta en el orden de `INSTALLED_APPS`. Para sumar datos de una app nueva, creá su `seed.py`: no hace falta tocar el comando. Solo corre con `DJANGO_DEBUG=True`.
 
-**Fotos del `seed`:** son fotos reales libres de derechos (Unsplash) guardadas en el repo, en la carpeta `seed_images/` de cada app (hoy, `apps/pets/seed_images/` y `apps/alerts/seed_images/`), así el `seed` anda sin internet. Al correrlo se copian a `backend/media/`. Para usarlas desde otra app (alertas, noticias), creá su carpeta `seed_images/` y cargalas con `load_seed_image()` de `apps/core/seed_images.py`. Las que empiezan con `extra-` son de reserva para pruebas.
+**Fotos del `seed`:** son fotos reales libres de derechos (Unsplash) guardadas en el repo, en la carpeta `seed_images/` de cada app (hoy, `apps/pets/seed_images/`, `apps/alerts/seed_images/` y `apps/news/seed_images/`), así el `seed` anda sin internet. Al correrlo se copian a `backend/media/`. Para usarlas desde otra app, creá su carpeta `seed_images/` y cargalas con `load_seed_image()` de `apps/core/seed_images.py`. Las que empiezan con `extra-` son de reserva para pruebas.
 
-**Correr el `seed` de nuevo:** no duplica datos y vuelve a dejar los datos de prueba como estaban (textos, estados, favoritos). No falla ni pisa lo que se hizo desde la app con esos datos: respeta las fotos agregadas o quitadas y las solicitudes de adopción creadas desde la app. Si tu base tenía las fotos viejas de un solo color, el `seed` las cambia por las reales en la misma foto. Si le cambiaste el nombre a una mascota del `seed`, se vuelve a crear la original. Con las alertas pasa lo mismo: el `seed` actualiza sus textos y recalcula las fechas (así la demo siempre muestra "hace 18 min"), pero respeta las que se resolvieron, se ocultaron o se borraron desde la app.
+**Correr el `seed` de nuevo:** no duplica datos y vuelve a dejar los datos de prueba como estaban (textos, estados, favoritos). No falla ni pisa lo que se hizo desde la app con esos datos: respeta las fotos agregadas o quitadas y las solicitudes de adopción creadas desde la app. Si tu base tenía las fotos viejas de un solo color, el `seed` las cambia por las reales en la misma foto. Si le cambiaste el nombre a una mascota del `seed`, se vuelve a crear la original. Con las alertas pasa lo mismo: el `seed` actualiza sus textos y recalcula las fechas (así la demo siempre muestra "hace 18 min"), pero respeta las que se resolvieron, se ocultaron o se borraron desde la app. Con las noticias, también: respeta las que se dieron de baja.
 
 ### Cuentas de prueba
 
@@ -68,8 +68,8 @@ uv run python manage.py runserver     # levanta el back en http://localhost:8000
 | Rol | Email | Nombre | Qué permite probar |
 | :--- | :--- | :--- | :--- |
 | Miembro | `miembro@callejeros.ar` | Tomás Gómez | Usuario común, sin insignia. Publicó 4 mascotas y 3 alertas del `seed` (una ya resuelta). |
-| Refugio verificado | `refugio@callejeros.ar` | Refugio Patitas Río Cuarto | Insignia "✓ Refugio verificado". Publicó 5 mascotas y 3 alertas del `seed` (una resuelta por Staff). |
-| Staff | `staff@callejeros.ar` | Valentina López | Insignia "🛡️ Staff Callejeros". Revisa publicaciones y solicitudes (desde v0.2). |
+| Refugio verificado | `refugio@callejeros.ar` | Refugio Patitas Río Cuarto | Insignia "✓ Refugio verificado". Publicó 5 mascotas y 3 alertas (una resuelta por Staff) y 1 noticia del `seed`. |
+| Staff | `staff@callejeros.ar` | Valentina López | Insignia "🛡️ Staff Callejeros". Revisa publicaciones y solicitudes (desde v0.2). Publicó 1 noticia del `seed`. |
 | Admin | `admin@callejeros.ar` | Admin Callejeros | Lo mismo que Staff, y además entra al panel de Django (<http://localhost:8000/admin/>). |
 
 **Código de verificación:** la verificación por SMS del registro y el código para recuperar la contraseña todavía están maquetados (no se envía ningún SMS ni correo). El código es siempre el de `MOCK_VERIFICATION_CODE` en tu `.env`: por defecto, **`8596`**.
