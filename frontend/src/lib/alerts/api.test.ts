@@ -5,6 +5,7 @@ import {
   fetchAlertById,
   fetchAlertMarkers,
   fetchAlerts,
+  resolveAlert,
 } from "@/lib/alerts/api";
 import { buildAlert } from "@/lib/alerts/testing";
 import { api } from "@/lib/api/client";
@@ -50,6 +51,19 @@ describe("API de alertas", () => {
     expect(postSpy).toHaveBeenCalledWith(
       "alerts/",
       formData,
+      expect.anything(),
+    );
+    postSpy.mockRestore();
+  });
+
+  it("marca una alerta como resuelta, sin cuerpo", async () => {
+    const postSpy = vi
+      .spyOn(api, "post")
+      .mockResolvedValue(buildAlert({ status: "resolved" }));
+    await resolveAlert(4);
+    expect(postSpy).toHaveBeenCalledWith(
+      "alerts/4/resolve/",
+      undefined,
       expect.anything(),
     );
     postSpy.mockRestore();

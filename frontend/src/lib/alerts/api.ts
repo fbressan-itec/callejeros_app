@@ -64,6 +64,16 @@ export function fetchAlertMarkers(
   return api.get<AlertMapMarker[]>("alerts/map/", { signal: options.signal });
 }
 
+/**
+ * Marca una alerta como resuelta (`POST /api/alerts/{id}/resolve/`): la puede marcar quien la
+ * publicó, Staff o Admin. Es final: no se reabre.
+ */
+export function resolveAlert(alertId: number): Promise<AlertItem> {
+  return requestWithAuth((headers) =>
+    api.post<AlertItem>(`alerts/${alertId}/resolve/`, undefined, { headers }),
+  );
+}
+
 /** Publica una alerta con su foto (`POST /api/alerts/`, exige sesión). */
 export function createAlert(
   formData: FormData,

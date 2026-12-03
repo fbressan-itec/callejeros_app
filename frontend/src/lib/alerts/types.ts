@@ -31,6 +31,17 @@ export interface AlertItem {
   comments_count: number;
 }
 
+/** Alerta del panel de Staff (`GET /api/alerts/moderation/`): suma la moderación. */
+export interface AlertModerationItem extends AlertItem {
+  /** `false` si la cuenta del autor está desactivada (su alerta no se ve en lo público). */
+  author_is_active: boolean;
+  resolved_by: AlertPublisher | null;
+  is_hidden: boolean;
+  hidden_by: AlertPublisher | null;
+  hidden_reason: string;
+  hidden_at: string | null;
+}
+
 /** Marcador de `GET /api/alerts/map/`: solo alertas abiertas y visibles. */
 export type AlertMapMarker = Pick<
   AlertItem,
