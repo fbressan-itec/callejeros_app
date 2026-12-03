@@ -835,3 +835,19 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** revisar y mergear los PR en orden, y cerrar la épica #13.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — FR-12a: listado y ficha de alertas
+
+- **Tarjeta:** #212 (FR-12a), de la épica #30 (FR-12)
+- **Rama:** feature/fr12-212-listado-y-ficha
+- **Área:** front / test / docs
+- **Qué hice:**
+  - Listado de alertas con filtros por situación, resueltas aparte y páginas de a 12.
+  - Ficha: ventana sobre el listado o página propia si se entra por un enlace.
+  - Texto del botón flotante en Alerta Callejeros, como en el maquetado.
+  - Tests y comparación con el maquetado.
+- **Decisiones tomadas:** la división de FR-12 en 4 sub-tarjetas. Las resueltas van en un botón más de los filtros. Si el autor oculta su teléfono, la ficha lo avisa. Los comentarios los suma FR-13 y "Mis alertas" queda para FR-17.
+- **Problemas y cómo los resolví:** los 5 filtros no entran en una fila a 375px, así que pasan a dos.
+- **Pendiente:** FR-12b (mapa), FR-12c (reportar) y FR-12d (resolver y moderar). Hasta FR-12c, el botón flotante lleva a "No encontramos esta alerta".
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.

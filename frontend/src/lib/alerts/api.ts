@@ -1,0 +1,57 @@
+import type {
+  AlertItem,
+  AlertSituation,
+  AlertStatus,
+} from "@/lib/alerts/types";
+import { api } from "@/lib/api/client";
+import type { PaginatedResponse } from "@/lib/api/pagination";
+import { requestWithAuth } from "@/lib/auth/session";
+
+export interface FetchAlertOptions {
+  signal?: AbortSignal;
+}
+
+export interface AlertListParams {
+  situation?: AlertSituation;
+  /** Sin estado, la API trae solo las abiertas. */
+  status?: AlertStatus;
+  page?: number;
+}
+
+/**
+ * Pide una página de `GET /api/alerts/` (de a 12, de la más reciente a la más antigua).
+ * Si hay sesión manda el token: el autor, Staff y Admin ven el teléfono aunque esté oculto.
+ */
+export function fetchAlerts(
+  params: AlertListParams = {},
+  options: FetchAlertOptions = {},
+): Promise<PaginatedResponse<AlertItem>> {
+  const query = new URLSearchParams();
+  if (params.situation) query.set("situation", params.situation);
+  if (params.status) query.set("status", params.status);
+  if (params.page && params.page > 1) query.set("page", String(params.page));
+  const search = query.toString();
+  return requestWithAuth(
+    (headers) =>
+      api.get<PaginatedResponse<AlertItem>>(
+        search ? `alerts/?${search}` : "alerts/",
+        { headers, signal: options.signal },
+      ),
+    { allowPublicFallback: true },
+  );
+}
+
+/** Ficha de una alerta abierta o resuelta (`GET /api/alerts/{id}/`). */
+export function fetchAlertById(
+  alertId: number,
+  options: FetchAlertOptions = {},
+): Promise<AlertItem> {
+  return requestWithAuth(
+    (headers) =>
+      api.get<AlertItem>(`alerts/${alertId}/`, {
+        headers,
+        signal: options.signal,
+      }),
+    { allowPublicFallback: true },
+  );
+}
