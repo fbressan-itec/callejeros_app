@@ -153,6 +153,8 @@ Documentación interactiva con Swagger: <https://callejeros-api.onrender.com/api
 | `GET /api/alerts/{id}/comments/` · `GET /api/news/{id}/comments/` | Público | Comentarios, del más viejo al más nuevo. |
 | `POST /api/alerts/{id}/comments/` · `POST /api/news/{id}/comments/` | Con sesión | Comenta una alerta o una noticia. |
 | `PATCH /api/comments/{id}/` · `DELETE /api/comments/{id}/` | Autor | Edita o borra (baja lógica) un comentario propio. |
+| `GET /api/comments/moderation/` | Staff o Admin | Todos los comentarios, también los ocultos, para moderar. |
+| `POST /api/comments/{id}/hide/` | Staff o Admin | Oculta un comentario con motivo. |
 
 ## Base de datos
 
