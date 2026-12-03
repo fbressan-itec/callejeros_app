@@ -770,3 +770,24 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** cerrar la épica #16 al mergear este PR.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — BK-10a: leer y escribir comentarios
+
+- **Tarjeta:** #204 (BK-10a), de la épica #13 (BK-10)
+- **Rama:** feature/bk10-204-leer-comentar
+- **Área:** back / db / test / docs
+- **Qué hice:**
+  - App `apps/comments` con el modelo `Comment` y su migración.
+  - Leer (público) y escribir (con cuenta) comentarios en alertas y noticias.
+  - Cantidad de comentarios en las alertas.
+  - Los 17 comentarios del maquetado y uno oculto en el `seed`.
+  - Tests y documentación.
+- **Decisiones tomadas:**
+  - Nombre e inicial del apellido, como en el maquetado.
+  - Los comentarios de una alerta oculta los leen solo Staff y Admin.
+  - Los autores del `seed` son vecinos ficticios que no pueden ingresar.
+  - El resto queda para aprobar en el PR.
+- **Problemas y cómo los resolví:** el test del `seed` de usuarios contaba todos los usuarios; ahora corre solo ese `seed`.
+- **Pendiente:** BK-10b, BK-10c y BK-10d.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
