@@ -884,6 +884,8 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Decisiones tomadas:** la situación arranca sin elegir, como en el maquetado. El teléfono se completa con el de la cuenta. El aviso de "lejos" aparece a más de 15 km del centro, pero deja publicar igual. El resto queda para aprobar en el PR.
 - **Problemas y cómo los resolví:** al enviar vacío, el foco iba a "Situación" y no a la foto, que es el primer campo; ahora el foco sigue el orden de la pantalla.
 - **Pendiente:** FR-12d (resolver y moderar). Aparte: el menú del celular da un aviso de Next al cargar con la sesión iniciada (no es de esta tarjeta).
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
 
 ## 2026-12-03 — Error de hidratación en el menú del celular
 
