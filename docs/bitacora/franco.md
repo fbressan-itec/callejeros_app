@@ -700,3 +700,26 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** cerrar la épica BK-09 (#12) al mergear este PR. Sigue FR-12 (pantallas de alertas, mapa y pestaña del panel), que ya tiene toda la API.
 - **PR:** pendiente
 - **IA usada:** Claude Code — para programar y testear la sub-tarjeta y redactar la documentación.
+
+## 2026-12-03 — BK-13a: publicar y ver noticias
+
+- **Tarjeta:** #196 (BK-13a), de la épica #16 (BK-13)
+- **Rama:** feature/bk13-196-publicar-ver-noticias
+- **Área:** back / db / test / docs
+- **Qué hice:**
+  - Dividí la épica en BK-13a (#196), BK-13b (#197, editar y dar de baja) y BK-13c (#198, avisos).
+  - App `apps.news` con el modelo `News`, su migración y el admin de Django.
+  - `GET /api/news/`, `GET /api/news/{id}/` (públicos) y `POST /api/news/` (Refugio verificado, Staff o Admin).
+  - Las 2 noticias del maquetado en el `seed`, con fotos reales de Unsplash.
+  - Tests de pytest y documentación (`docs/`, README y Swagger).
+- **Decisiones tomadas:**
+  - Sin borradores, revisión, destacados ni categorías: el maquetado no los tiene.
+  - El lugar es opcional, porque no toda noticia es un evento.
+  - Las noticias de un usuario desactivado se ocultan para todos, como el resto de su contenido.
+  - Cada uno edita o da de baja las suyas; Staff y Admin, todas (BK-13b).
+  - Las noticias nuevas se avisan a quien tenga activada la preferencia "noticias y eventos" (BK-13c).
+  - BK-13 se adelanta, pero queda en el hito v0.4.
+- **Problemas y cómo los resolví:** la épica y `docs/base-de-datos.md` no nombraban al Admin entre quienes publican; lo corregí según el alcance.
+- **Pendiente:** BK-13b y BK-13c.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
