@@ -868,6 +868,23 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
 
+## 2026-12-03 — FR-12c: reportar una alerta
+
+- **Tarjeta:** #214 (FR-12c), de la épica #30 (FR-12)
+- **Rama:** feature/fr12-214-reportar
+- **Área:** front / test / docs
+- **Qué hice:**
+  - Pantalla "Publicar Reporte de Mascota" en `/alertas/reportar`, solo con sesión iniciada.
+  - Formulario como el del maquetado: foto obligatoria, situación, especie, título, ubicación, descripción y teléfono.
+  - Mapa para marcar el punto: tocando el mapa, con "Usar mi ubicación" o con "Marcar el centro del mapa" (para el teclado).
+  - Aviso si el punto queda lejos de Río Cuarto, aviso final "¡Alerta Publicada!" y errores del back junto a cada campo.
+  - La validación de fotos y el mapa base ahora se comparten con mascotas y con el mapa del listado.
+  - Tests y comparación con el maquetado.
+  - Antes, en otra rama (#218, tarjeta BF-01 #77): actualicé `cross-spawn` por una falla de seguridad que marcaba `npm audit`.
+- **Decisiones tomadas:** la situación arranca sin elegir, como en el maquetado. El teléfono se completa con el de la cuenta. El aviso de "lejos" aparece a más de 15 km del centro, pero deja publicar igual. El resto queda para aprobar en el PR.
+- **Problemas y cómo los resolví:** al enviar vacío, el foco iba a "Situación" y no a la foto, que es el primer campo; ahora el foco sigue el orden de la pantalla.
+- **Pendiente:** FR-12d (resolver y moderar). Aparte: el menú del celular da un aviso de Next al cargar con la sesión iniciada (no es de esta tarjeta).
+
 ## 2026-12-03 — Error de hidratación en el menú del celular
 
 - **Tarjeta:** #77 (BF-01)

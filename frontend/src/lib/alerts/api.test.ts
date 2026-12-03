@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  createAlert,
   fetchAlertById,
   fetchAlertMarkers,
   fetchAlerts,
@@ -40,5 +41,17 @@ describe("API de alertas", () => {
     getSpy.mockResolvedValue([]);
     await fetchAlertMarkers();
     expect(getSpy).toHaveBeenCalledWith("alerts/map/", expect.anything());
+  });
+
+  it("publica la alerta con su foto", async () => {
+    const postSpy = vi.spyOn(api, "post").mockResolvedValue(buildAlert());
+    const formData = new FormData();
+    await createAlert(formData);
+    expect(postSpy).toHaveBeenCalledWith(
+      "alerts/",
+      formData,
+      expect.anything(),
+    );
+    postSpy.mockRestore();
   });
 });

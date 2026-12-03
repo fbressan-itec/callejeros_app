@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  IMAGE_MAX_BYTES,
+  validateImageFile,
+} from "@/lib/api/images";
 import type { PetUpdatePayload } from "@/lib/pets/api";
 import type {
   PetCompatibility,
@@ -14,15 +19,9 @@ export const PET_SPECIAL_CARE_MAX_LENGTH = 150;
 export const PET_CONTACT_PHONE_MAX_LENGTH = 30;
 export const PET_AGE_MIN = 1;
 export const PET_AGE_MAX = 30;
-export const PET_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PET_PHOTO_MAX_BYTES = IMAGE_MAX_BYTES;
 
-export const ALLOWED_PET_PHOTO_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-
-const ALLOWED_PET_PHOTO_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
+export const ALLOWED_PET_PHOTO_MIME_TYPES = ALLOWED_IMAGE_MIME_TYPES;
 
 export const PET_PHOTO_REQUIRED_ERROR =
   "Subí una foto de la mascota: es obligatoria para publicarla.";
@@ -196,19 +195,10 @@ export function computeEstimatedBirthDate(
  * Devuelve el mensaje de error o `null` si es válido.
  */
 export function validatePetPhotoFile(file: File): string | null {
-  const hasAllowedMime = file.type
-    ? ALLOWED_PET_PHOTO_MIME_TYPES.has(file.type.toLowerCase())
-    : ALLOWED_PET_PHOTO_EXTENSIONS.test(file.name);
-
-  if (!hasAllowedMime) {
-    return PET_PHOTO_FORMAT_ERROR;
-  }
-
-  if (file.size > PET_PHOTO_MAX_BYTES) {
-    return PET_PHOTO_SIZE_ERROR;
-  }
-
-  return null;
+  return validateImageFile(file, {
+    format: PET_PHOTO_FORMAT_ERROR,
+    size: PET_PHOTO_SIZE_ERROR,
+  });
 }
 
 /**
