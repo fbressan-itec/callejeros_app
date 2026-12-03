@@ -86,6 +86,15 @@ class NewsCreateSerializer(serializers.Serializer):
     )
 
 
+class NewsUpdateSerializer(NewsCreateSerializer):
+    """Mismos campos y mensajes que al publicar, pero todos opcionales (edición parcial)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.required = False
+
+
 class PaginatedNewsSerializer(serializers.Serializer):
     """Respuesta paginada del listado de noticias (12 resultados por página)."""
 
