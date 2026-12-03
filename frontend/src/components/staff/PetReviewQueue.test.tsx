@@ -107,7 +107,7 @@ describe("PetReviewQueue", () => {
     expect(pets).toHaveFocus();
     expect(pets).toHaveAttribute("aria-selected", "true");
 
-    fireEvent.keyDown(pets, { key: "ArrowRight" });
+    fireEvent.keyDown(pets, { key: "ArrowLeft" });
     expect(adoptions).toHaveFocus();
   });
 

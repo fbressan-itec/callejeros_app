@@ -3,6 +3,7 @@
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import { AdoptionReviewQueue } from "@/components/staff/AdoptionReviewQueue";
+import { AlertModerationQueue } from "@/components/staff/AlertModerationQueue";
 import { PetReviewQueue } from "@/components/staff/PetReviewQueue";
 
 interface StaffPanelTab {
@@ -12,7 +13,7 @@ interface StaffPanelTab {
 }
 
 /**
- * Pestañas del panel. Alertas, comentarios y productos se suman cuando existan sus endpoints;
+ * Pestañas del panel. Comentarios y productos se suman cuando existan sus pantallas;
  * las del Admin (roles y usuarios), en FR-18 (#36).
  */
 const STAFF_PANEL_TABS: readonly StaffPanelTab[] = [
@@ -25,6 +26,11 @@ const STAFF_PANEL_TABS: readonly StaffPanelTab[] = [
     id: "publicaciones",
     label: "🐾 Publicaciones en revisión",
     content: () => <PetReviewQueue />,
+  },
+  {
+    id: "alertas",
+    label: "🚨 Alertas",
+    content: () => <AlertModerationQueue />,
   },
 ];
 
