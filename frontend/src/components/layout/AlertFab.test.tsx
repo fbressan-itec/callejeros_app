@@ -66,6 +66,10 @@ describe("AlertFab", () => {
       "/alertas/reportar",
     );
 
+    expect(
+      screen.getByRole("link", { name: "Publicar Alerta con Foto" }),
+    ).toHaveTextContent("Publicar Alerta Callejero");
+
     currentPathname = "/adopciones";
     rerender(<AlertFab />);
     expect(document.getElementById("fab-alerta")).toHaveAttribute(
