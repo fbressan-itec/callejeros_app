@@ -1,4 +1,4 @@
-import { api, getApiUrl } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 import { parsePositiveId } from "@/lib/api/ids";
 import type { PaginatedResponse } from "@/lib/api/pagination";
 import { requestWithAuth } from "@/lib/auth/session";
@@ -24,25 +24,8 @@ export function parsePetId(rawId: string): number | null {
   return parsePositiveId(rawId);
 }
 
-/**
- * Normaliza la URL de una foto de mascota: si el servidor devuelve una ruta relativa
- * (por ejemplo `/media/pets/foto.jpg`), la resuelve contra el origen de `NEXT_PUBLIC_API_URL`.
- */
-export function resolvePetImageUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return "";
-  if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
-    return trimmed;
-  }
-
-  try {
-    const apiOrigin = new URL(getApiUrl()).origin;
-    const normalizedPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
-    return `${apiOrigin}${normalizedPath}`;
-  } catch {
-    return trimmed;
-  }
-}
+/** URL completa de una foto de mascota. */
+export { resolveMediaUrl as resolvePetImageUrl } from "@/lib/api/media";
 
 /** Filtros del listado público `GET /api/pets/` (ver Swagger: `pets_list`). */
 export type PetListParams = Record<
