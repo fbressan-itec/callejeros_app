@@ -63,3 +63,16 @@ export function fetchAlertMarkers(
 ): Promise<AlertMapMarker[]> {
   return api.get<AlertMapMarker[]>("alerts/map/", { signal: options.signal });
 }
+
+/** Publica una alerta con su foto (`POST /api/alerts/`, exige sesión). */
+export function createAlert(
+  formData: FormData,
+  options: FetchAlertOptions = {},
+): Promise<AlertItem> {
+  return requestWithAuth((headers) =>
+    api.post<AlertItem>("alerts/", formData, {
+      headers,
+      signal: options.signal,
+    }),
+  );
+}
