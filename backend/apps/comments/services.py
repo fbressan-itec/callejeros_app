@@ -137,3 +137,60 @@ def create_comment(
         news_id=news.pk if news is not None else None,
     )
     return Comment.objects.create(author=actor, text=cleaned, alert=alert, news=news)
+
+
+# -- Editar y borrar (BK-10b) -----------------------------------------------------------
+
+NOT_AUTHOR_ERROR = "Solo quien escribió el comentario puede editarlo o borrarlo."
+
+
+def get_visible_comment_or_404(*, comment_id: int, viewer: Any) -> Comment:
+    """Comentario visible de una alerta o una noticia que `viewer` puede ver."""
+    comment = get_object_or_404(
+        Comment.objects.filter(visible_comments_filter()).select_related(
+            "author__role", "author__preferences"
+        ),
+        pk=comment_id,
+    )
+    if comment.alert_id is not None:
+        get_alert_for_comments_or_404(alert_id=comment.alert_id, viewer=viewer)
+    else:
+        get_news_for_comments_or_404(news_id=comment.news_id)
+    return comment
+
+
+def _lock_own_comment(*, comment: Comment, actor: User) -> Comment:
+    """Controla que sea del autor y bloquea la fila, para no pisar un cambio simultáneo.
+
+    Staff y Admin moderan ocultando: no editan ni borran comentarios ajenos. Uno ya
+    oculto o borrado no se toca.
+    """
+    _ensure_active_user(actor)
+    if comment.author_id != actor.pk:
+        raise PermissionDenied(NOT_AUTHOR_ERROR)
+    return get_object_or_404(
+        Comment.objects.filter(visible_comments_filter())
+        .select_related("author__role")
+        .select_for_update(of=("self",)),
+        pk=comment.pk,
+    )
+
+
+@transaction.atomic
+def update_comment(*, comment: Comment, actor: User, text: str) -> Comment:
+    """El autor edita el texto, sin límite de tiempo, mientras se pueda comentar ahí."""
+    locked = _lock_own_comment(comment=comment, actor=actor)
+    cleaned = _clean_text(text)
+    _lock_open_target(alert_id=locked.alert_id, news_id=locked.news_id)
+    locked.text = cleaned
+    locked.save(update_fields=["text", "updated_at"])
+    return locked
+
+
+@transaction.atomic
+def delete_comment(*, comment: Comment, actor: User) -> Comment:
+    """El autor borra su comentario con baja lógica (también en una alerta resuelta)."""
+    locked = _lock_own_comment(comment=comment, actor=actor)
+    get_visible_comment_or_404(comment_id=locked.pk, viewer=actor)
+    locked.deactivate()
+    return locked

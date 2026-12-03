@@ -94,6 +94,8 @@ Detalle de cada endpoint: permisos, parámetros y reglas. La documentación inte
 | `GET /api/alerts/{id}/comments/` | Público (`AllowAny`) · Solo Staff o Admin si la alerta está oculta o su autor, desactivado | Lista paginada de a 12 (`{ count, next, previous, results }`, `?page=2`) de los comentarios de una alerta, del más viejo al más nuevo, con `id`, `text`, `author` y `created_at`. No incluye los borrados, los ocultos ni los de usuarios desactivados. |
 | `GET /api/news/{id}/comments/` | Público (`AllowAny`) | Lo mismo para una noticia. Si está dada de baja o su autor está desactivado, responde `404` para todos. |
 | `POST /api/alerts/{id}/comments/` · `POST /api/news/{id}/comments/` | Sesión activa (`IsAuthenticated`) | Publica un comentario al instante, sin revisión: `text` (texto simple, hasta 500). Una alerta resuelta no recibe comentarios (`400`); una oculta o de un usuario desactivado, tampoco (`400` a Staff y Admin, `404` al resto). |
+| `PATCH /api/comments/{id}/` | Solo el autor | Edita `text`, sin límite de tiempo. En una alerta resuelta, oculta o de un usuario desactivado no se edita. Otro usuario, Staff o Admin reciben `403`; un comentario oculto responde `404`. |
+| `DELETE /api/comments/{id}/` | Solo el autor | Borra el comentario con baja lógica (`is_active=False`, `204`), también en una alerta resuelta. Los mismos `403` y `404` que al editar. |
 
 **Autor de un comentario:** `display_name` es el nombre y la inicial del apellido ("Carla M."); el de un refugio verificado va completo. `photo` es `null` si no tiene o si apagó "Mostrar mi foto en los comentarios". El apellido completo no se devuelve.
 
