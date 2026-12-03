@@ -1,7 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AlertDetailView } from "@/components/alerts/AlertDetailView";
+import {
+  AuthContext,
+  type AuthContextValue,
+} from "@/components/auth/AuthProvider";
 import * as alertsApi from "@/lib/alerts/api";
 import { buildAlert } from "@/lib/alerts/testing";
 import { ApiError } from "@/lib/api/client";
@@ -11,11 +16,92 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/alertas/1",
 }));
 
+function renderAs(userId: number, ui: ReactElement) {
+  const auth: AuthContextValue = {
+    user: {
+      id: userId,
+      email: "miembro@callejeros.ar",
+      first_name: "Tomás",
+      last_name: "Gómez",
+      phone: "358 4123456",
+      is_phone_verified: true,
+      photo: null,
+      role: { code: "member", name: "Miembro" },
+    },
+    isAuthenticated: true,
+    isLoading: false,
+    login: vi.fn(),
+    logout: vi.fn(),
+    setSession: vi.fn(),
+  };
+  return render(<AuthContext.Provider value={auth}>{ui}</AuthContext.Provider>);
+}
+
 describe("AlertDetailView", () => {
   const fetchSpy = vi.spyOn(alertsApi, "fetchAlertById");
+  const resolveSpy = vi.spyOn(alertsApi, "resolveAlert");
 
   beforeEach(() => {
     fetchSpy.mockReset();
+    resolveSpy.mockReset();
+    document.body.className = "";
+  });
+
+  it("quien publicó la marca como resuelta con confirmación", async () => {
+    fetchSpy.mockResolvedValue(buildAlert());
+    resolveSpy.mockResolvedValueOnce(
+      buildAlert({ status: "resolved", resolved_at: "2026-12-03T13:00:00Z" }),
+    );
+    renderAs(2, <AlertDetailView rawId="1" />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "✅ Marcar como resuelta" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Marcar como resuelta",
+    });
+    expect(dialog).toHaveTextContent("No se puede deshacer.");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Marcar como resuelta" }),
+    );
+
+    expect(
+      await screen.findByText(/Marcaste tu alerta como resuelta/),
+    ).toHaveFocus();
+    expect(resolveSpy).toHaveBeenCalledWith(1);
+    expect(screen.getByText("Resuelta")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "✅ Marcar como resuelta" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("cancelar no la resuelve", async () => {
+    fetchSpy.mockResolvedValue(buildAlert());
+    renderAs(2, <AlertDetailView rawId="1" />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "✅ Marcar como resuelta" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(resolveSpy).not.toHaveBeenCalled();
+  });
+
+  it("otra persona, o una alerta ya resuelta, no muestran el botón", async () => {
+    fetchSpy.mockResolvedValue(buildAlert());
+    const { unmount } = renderAs(99, <AlertDetailView rawId="1" />);
+    expect(await screen.findByText("Plaza Roca (Centro)")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "✅ Marcar como resuelta" }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    fetchSpy.mockResolvedValue(buildAlert({ status: "resolved" }));
+    renderAs(2, <AlertDetailView rawId="1" />);
+    expect(await screen.findByText("Resuelta")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "✅ Marcar como resuelta" }),
+    ).not.toBeInTheDocument();
   });
 
   it("muestra LoadingScreen y después los datos con la insignia de rol", async () => {

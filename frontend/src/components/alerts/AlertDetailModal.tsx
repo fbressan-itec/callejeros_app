@@ -4,15 +4,31 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import { AlertDetailContent } from "@/components/alerts/AlertDetailContent";
 import { useAlertDetail } from "@/components/alerts/useAlertDetail";
+import type { AlertItem } from "@/lib/alerts/types";
+
+/** `true` si el foco está en otro diálogo abierto encima de este (por ejemplo, una confirmación). */
+function isInNestedDialog(root: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  const dialog =
+    active instanceof HTMLElement ? active.closest('[role="dialog"]') : null;
+  return dialog !== null && dialog !== root;
+}
 
 export interface AlertDetailModalProps {
   alertId: number;
   onClose: () => void;
+  /** Quien la publicó la marcó como resuelta: el listado se vuelve a pedir. */
+  onResolved?: (alert: AlertItem) => void;
 }
 
 /** Ficha sobre el listado (pantalla completa en el celular), como en `alerta.html`. */
-export function AlertDetailModal({ alertId, onClose }: AlertDetailModalProps) {
-  const { state, retry } = useAlertDetail(alertId);
+export function AlertDetailModal({
+  alertId,
+  onClose,
+  onResolved,
+}: AlertDetailModalProps) {
+  const { state, retry, replaceAlert } = useAlertDetail(alertId);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -30,7 +46,10 @@ export function AlertDetailModal({ alertId, onClose }: AlertDetailModalProps) {
 
   useEffect(() => {
     function handleEscape(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      // Escape cierra solo el diálogo de más arriba
+      if (event.key === "Escape" && !isInNestedDialog(rootRef.current)) {
+        onClose();
+      }
     }
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
@@ -38,7 +57,7 @@ export function AlertDetailModal({ alertId, onClose }: AlertDetailModalProps) {
 
   // Tab da la vuelta dentro de la ventana: el listado de atrás no recibe el foco
   function handleTab(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Tab") return;
+    if (event.key !== "Tab" || isInNestedDialog(rootRef.current)) return;
     const focusable =
       panelRef.current?.querySelectorAll<HTMLElement>("a[href], button");
     const first = focusable?.[0];
@@ -55,6 +74,7 @@ export function AlertDetailModal({ alertId, onClose }: AlertDetailModalProps) {
 
   return (
     <div
+      ref={rootRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="alerta-detalle-titulo"
@@ -98,7 +118,14 @@ export function AlertDetailModal({ alertId, onClose }: AlertDetailModalProps) {
             {state.status === "success" ? state.alert.title : "Alerta"}
           </p>
         </div>
-        <AlertDetailContent state={state} onRetry={retry} />
+        <AlertDetailContent
+          state={state}
+          onRetry={retry}
+          onResolved={(alert) => {
+            replaceAlert(alert);
+            onResolved?.(alert);
+          }}
+        />
       </div>
     </div>
   );

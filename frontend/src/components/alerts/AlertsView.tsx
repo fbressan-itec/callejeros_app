@@ -50,6 +50,8 @@ export function AlertsView() {
   const [filter, setFilter] = useState<AlertFilter>("all");
   const [page, setPage] = useState(1);
   const [reloadCount, setReloadCount] = useState(0);
+  // Cambia cuando se resuelve una alerta desde la ficha: el mapa se vuelve a armar sin ella
+  const [mapVersion, setMapVersion] = useState(0);
   const [fetched, setFetched] = useState<{
     key: string;
     result: AlertsFetchResult;
@@ -91,6 +93,11 @@ export function AlertsView() {
 
   const handleClose = useCallback(() => {
     window.history.back();
+  }, []);
+
+  const handleResolved = useCallback(() => {
+    setReloadCount((prev) => prev + 1);
+    setMapVersion((prev) => prev + 1);
   }, []);
 
   function handleSelectFilter(next: AlertFilter) {
@@ -210,7 +217,7 @@ export function AlertsView() {
         </p>
       </header>
 
-      <AlertsMapSection onOpen={handleOpen} />
+      <AlertsMapSection key={mapVersion} onOpen={handleOpen} />
 
       <section
         id="listado"
@@ -264,6 +271,7 @@ export function AlertsView() {
           key={openAlertId}
           alertId={openAlertId}
           onClose={handleClose}
+          onResolved={handleResolved}
         />
       ) : null}
     </main>
