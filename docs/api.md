@@ -96,8 +96,10 @@ Detalle de cada endpoint: permisos, parámetros y reglas. La documentación inte
 | `POST /api/alerts/{id}/comments/` · `POST /api/news/{id}/comments/` | Sesión activa (`IsAuthenticated`) | Publica un comentario al instante, sin revisión: `text` (texto simple, hasta 500). Una alerta resuelta no recibe comentarios (`400`); una oculta o de un usuario desactivado, tampoco (`400` a Staff y Admin, `404` al resto). |
 | `PATCH /api/comments/{id}/` | Solo el autor | Edita `text`, sin límite de tiempo. En una alerta resuelta, oculta o de un usuario desactivado no se edita. Otro usuario, Staff o Admin reciben `403`; un comentario oculto responde `404`. |
 | `DELETE /api/comments/{id}/` | Solo el autor | Borra el comentario con baja lógica (`is_active=False`, `204`), también en una alerta resuelta. Los mismos `403` y `404` que al editar. |
+| `GET /api/comments/moderation/` | Staff o Admin (`IsStaffOrAdmin`) | Pestaña de comentarios del panel de Staff: lista paginada de a 12 (`?page=2`), del más nuevo al más viejo, también los ocultos y los de usuarios desactivados. No incluye los borrados ni los de alertas borradas o noticias dadas de baja. Suma `alert` o `news` (`id` y `title`), el nombre completo del autor, `is_hidden`, `hidden_by`, `hidden_reason` y `hidden_at`. Filtros opcionales `?hidden=true\|false` y `?target=alert\|news`; uno inválido responde `400`. |
+| `POST /api/comments/{id}/hide/` | Staff o Admin (`IsStaffOrAdmin`) | Oculta un comentario de cualquier usuario y guarda `hidden_by`, `hidden_at` y el motivo (`reason`, opcional, hasta 255; si llega vacío se guarda uno genérico). Deja de verse para todos, salvo en la moderación. Es final: uno ya oculto responde `400`. |
 
-**Autor de un comentario:** `display_name` es el nombre y la inicial del apellido ("Carla M."); el de un refugio verificado va completo. `photo` es `null` si no tiene o si apagó "Mostrar mi foto en los comentarios". El apellido completo no se devuelve.
+**Autor de un comentario:** `display_name` es el nombre y la inicial del apellido ("Carla M."); el de un refugio verificado va completo. `photo` es `null` si no tiene o si apagó "Mostrar mi foto en los comentarios". El apellido completo solo lo ven Staff y Admin en la moderación.
 
 **Cantidad de comentarios:** las alertas suman `comments_count` (solo los visibles). En una noticia, la cantidad es el `count` de su lista.
 

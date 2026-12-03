@@ -66,3 +66,69 @@ class PaginatedCommentSerializer(serializers.Serializer):
     next = serializers.URLField(allow_null=True, read_only=True)
     previous = serializers.URLField(allow_null=True, read_only=True)
     results = CommentSerializer(many=True, read_only=True)
+
+
+class CommentModerationUserSerializer(serializers.ModelSerializer):
+    """Persona vista por Staff: nombre completo, rol y si su cuenta está activa."""
+
+    role = RoleSummarySerializer(read_only=True)
+
+    class Meta:
+        model = User
+        fields = ("id", "first_name", "last_name", "role", "is_active")
+        read_only_fields = fields
+
+
+class CommentTargetSerializer(serializers.Serializer):
+    """Alerta o noticia del comentario, para mostrar su título y enlazarla."""
+
+    id = serializers.IntegerField(read_only=True)
+    title = serializers.CharField(read_only=True)
+
+
+class CommentModerationSerializer(serializers.ModelSerializer):
+    """Comentario visto desde el panel de Staff: suma la moderación y a qué pertenece.
+
+    Solo uno de `alert` y `news` tiene valor; el otro es `null`.
+    """
+
+    author = CommentModerationUserSerializer(read_only=True)
+    alert = CommentTargetSerializer(read_only=True, allow_null=True)
+    news = CommentTargetSerializer(read_only=True, allow_null=True)
+    hidden_by = CommentModerationUserSerializer(read_only=True, allow_null=True)
+
+    class Meta:
+        model = Comment
+        fields = (
+            "id",
+            "text",
+            "author",
+            "alert",
+            "news",
+            "created_at",
+            "is_hidden",
+            "hidden_by",
+            "hidden_reason",
+            "hidden_at",
+        )
+        read_only_fields = fields
+
+
+class PaginatedCommentModerationSerializer(serializers.Serializer):
+    """Respuesta paginada de la lista de moderación (12 resultados por página)."""
+
+    count = serializers.IntegerField(read_only=True)
+    next = serializers.URLField(allow_null=True, read_only=True)
+    previous = serializers.URLField(allow_null=True, read_only=True)
+    results = CommentModerationSerializer(many=True, read_only=True)
+
+
+class CommentHideSerializer(serializers.Serializer):
+    """Motivo opcional para ocultar un comentario (si viene vacío se guarda uno genérico)."""
+
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Motivo para el autor (opcional, hasta 255 caracteres).",
+    )
