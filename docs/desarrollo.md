@@ -59,7 +59,7 @@ uv run python manage.py runserver     # levanta el back en http://localhost:8000
 
 **Fotos del `seed`:** son fotos reales libres de derechos (Unsplash) guardadas en el repo, en la carpeta `seed_images/` de cada app (hoy, `apps/pets/seed_images/`, `apps/alerts/seed_images/` y `apps/news/seed_images/`), así el `seed` anda sin internet. Al correrlo se copian a `backend/media/`. Para usarlas desde otra app, creá su carpeta `seed_images/` y cargalas con `load_seed_image()` de `apps/core/seed_images.py`. Las que empiezan con `extra-` son de reserva para pruebas.
 
-**Correr el `seed` de nuevo:** no duplica datos y vuelve a dejar los datos de prueba como estaban (textos, estados, favoritos). No falla ni pisa lo que se hizo desde la app con esos datos: respeta las fotos agregadas o quitadas y las solicitudes de adopción creadas desde la app. Si tu base tenía las fotos viejas de un solo color, el `seed` las cambia por las reales en la misma foto. Si le cambiaste el nombre a una mascota del `seed`, se vuelve a crear la original. Con las alertas pasa lo mismo: el `seed` actualiza sus textos y recalcula las fechas (así la demo siempre muestra "hace 18 min"), pero respeta las que se resolvieron, se ocultaron o se borraron desde la app. Con las noticias, también: respeta las que se dieron de baja.
+**Correr el `seed` de nuevo:** no duplica datos y vuelve a dejar los datos de prueba como estaban (textos, estados, favoritos). No falla ni pisa lo que se hizo desde la app con esos datos: respeta las fotos agregadas o quitadas y las solicitudes de adopción creadas desde la app. Si tu base tenía las fotos viejas de un solo color, el `seed` las cambia por las reales en la misma foto. Si le cambiaste el nombre a una mascota del `seed`, se vuelve a crear la original. Con las alertas pasa lo mismo: el `seed` actualiza sus textos y recalcula las fechas (así la demo siempre muestra "hace 18 min"), pero respeta las que se resolvieron, se ocultaron o se borraron desde la app. Con las noticias, también: respeta las que se dieron de baja. Con los comentarios, igual: recalcula las fechas y respeta los que se borraron u ocultaron.
 
 ### Cuentas de prueba
 
@@ -71,6 +71,8 @@ uv run python manage.py runserver     # levanta el back en http://localhost:8000
 | Refugio verificado | `refugio@callejeros.ar` | Refugio Patitas Río Cuarto | Insignia "✓ Refugio verificado". Publicó 5 mascotas y 3 alertas (una resuelta por Staff) y 1 noticia del `seed`. |
 | Staff | `staff@callejeros.ar` | Valentina López | Insignia "🛡️ Staff Callejeros". Revisa publicaciones y solicitudes (desde v0.2). Publicó 1 noticia del `seed`. |
 | Admin | `admin@callejeros.ar` | Admin Callejeros | Lo mismo que Staff, y además entra al panel de Django (<http://localhost:8000/admin/>). |
+
+**Vecinos de los comentarios:** el `seed` también crea 14 Miembros ficticios (`@vecinos.callejeros.ar`), los autores de los comentarios del maquetado. No tienen contraseña: no se puede ingresar con ellos. "Callejeros R4" es Valentina (Staff). Un comentario queda oculto, para probar la moderación.
 
 **Código de verificación:** la verificación por SMS del registro y el código para recuperar la contraseña todavía están maquetados (no se envía ningún SMS ni correo). El código es siempre el de `MOCK_VERIFICATION_CODE` en tu `.env`: por defecto, **`8596`**.
 

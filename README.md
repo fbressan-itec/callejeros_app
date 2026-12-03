@@ -150,6 +150,8 @@ Documentación interactiva con Swagger: <https://callejeros-api.onrender.com/api
 | `GET /api/news/` · `GET /api/news/{id}/` | Público | Noticias, de la más nueva a la más antigua, y la noticia completa. |
 | `POST /api/news/` | Refugio verificado, Staff o Admin | Publica una noticia con foto. |
 | `PATCH /api/news/{id}/` · `DELETE /api/news/{id}/` | Autor (con rol para publicar), Staff o Admin | Edita o da de baja (baja lógica) una noticia. |
+| `GET /api/alerts/{id}/comments/` · `GET /api/news/{id}/comments/` | Público | Comentarios, del más viejo al más nuevo. |
+| `POST /api/alerts/{id}/comments/` · `POST /api/news/{id}/comments/` | Con sesión | Comenta una alerta o una noticia. |
 
 ## Base de datos
 
