@@ -414,6 +414,7 @@ erDiagram
 - **Aviso de noticia nueva:** al publicarla por la API, cada usuario activo con `notify_news_and_events` activada, menos el autor, recibe una `Notification` (etiqueta `community`).
 - **Comentarios:** cualquiera los lee y cualquier usuario con cuenta comenta (hasta 500 caracteres). No se muestran ni se cuentan los borrados, los ocultos ni los de un usuario desactivado (vuelven solos al reactivarlo). Se muestra el nombre y la inicial del apellido (un refugio, completo) y la foto solo si `show_photo_in_comments` está activada.
 - **Dónde se comenta:** una alerta resuelta conserva sus comentarios como historial, pero no recibe nuevos. Los de una alerta oculta o de un usuario desactivado los leen solo Staff y Admin, y nadie agrega. Los de una noticia que no se ve tampoco se ven, y vuelven con ella.
+- **Editar y borrar comentarios:** solo el autor, sin límite de tiempo. Borrar es baja lógica (`is_active = False`). En una alerta resuelta se puede borrar, pero no editar; en una oculta o de un usuario desactivado nadie edita. Uno oculto por Staff queda como está.
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
 ## Índices
