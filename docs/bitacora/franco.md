@@ -723,3 +723,17 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-13b y BK-13c.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — BK-13b: editar y dar de baja noticias
+
+- **Tarjeta:** #197 (BK-13b), de la épica #16 (BK-13)
+- **Rama:** feature/bk13-197-editar-baja-noticias (sale de la rama de BK-13a)
+- **Área:** back / test / docs
+- **Qué hice:**
+  - `PATCH` y `DELETE /api/news/{id}/`: el autor gestiona las suyas mientras pueda publicar; Staff y Admin, todas.
+  - Baja lógica, tests de cada permiso y documentación.
+- **Decisiones tomadas:** quedan para aprobar en el PR (por ejemplo, que una noticia de un usuario desactivado no se gestione por la API).
+- **Problemas y cómo los resolví:** BK-13a todavía no está en `develop`, así que esta rama sale de la suya; los PR se mergean en orden.
+- **Pendiente:** BK-13c.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
