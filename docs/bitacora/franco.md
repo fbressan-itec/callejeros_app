@@ -805,3 +805,18 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-10c y BK-10d.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — BK-10c: moderación de comentarios
+
+- **Tarjeta:** #206 (BK-10c), de la épica #13 (BK-10)
+- **Rama:** feature/bk10-206-moderar (sale de la rama de BK-10b)
+- **Área:** back / test / docs
+- **Qué hice:**
+  - Lista de moderación para Staff y Admin, con filtros por oculto y por alerta o noticia.
+  - Ocultar un comentario con motivo.
+  - Tests y documentación.
+- **Decisiones tomadas:** ocultar es final y el motivo es opcional, como en las alertas. El resto queda para aprobar en el PR.
+- **Problemas y cómo los resolví:** BK-10b todavía no está en `develop`, así que esta rama sale de la suya; los PR se mergean en orden.
+- **Pendiente:** BK-10d.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
