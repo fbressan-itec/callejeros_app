@@ -72,7 +72,7 @@ uv run python manage.py runserver     # levanta el back en http://localhost:8000
 | Staff | `staff@callejeros.ar` | Valentina López | Insignia "🛡️ Staff Callejeros". Revisa publicaciones y solicitudes (desde v0.2). Publicó 1 noticia del `seed`. |
 | Admin | `admin@callejeros.ar` | Admin Callejeros | Lo mismo que Staff, y además entra al panel de Django (<http://localhost:8000/admin/>). |
 
-**Vecinos de los comentarios:** el `seed` también crea 14 Miembros ficticios (`@vecinos.callejeros.ar`), los autores de los comentarios del maquetado. No tienen contraseña: no se puede ingresar con ellos. "Callejeros R4" es Valentina (Staff). Un comentario queda oculto, para probar la moderación.
+**Vecinos de los comentarios:** el `seed` también crea 14 Miembros ficticios (`@vecinos.callejeros.ar`), los autores de los comentarios del maquetado. Usan la misma contraseña que las demás cuentas de prueba. Sus correos son `carla@`, `diego@`, `sofia@`, `marcelo@`, `lucia@`, `veterinaria@`, `javier@`, `ana@`, `rocio@`, `martin@`, `florencia@`, `gustavo@`, `mariana@` y `raul@vecinos.callejeros.ar`. "Callejeros R4" es Valentina (Staff). Un comentario queda oculto, para probar la moderación.
 
 **Código de verificación:** la verificación por SMS del registro y el código para recuperar la contraseña todavía están maquetados (no se envía ningún SMS ni correo). El código es siempre el de `MOCK_VERIFICATION_CODE` en tu `.env`: por defecto, **`8596`**.
 

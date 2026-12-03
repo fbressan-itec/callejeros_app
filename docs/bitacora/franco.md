@@ -785,7 +785,7 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Decisiones tomadas:**
   - Nombre e inicial del apellido, como en el maquetado.
   - Los comentarios de una alerta oculta los leen solo Staff y Admin.
-  - Los autores del `seed` son vecinos ficticios que no pueden ingresar.
+  - Los autores del `seed` son 14 vecinos ficticios con la contraseña de prueba.
   - El resto queda para aprobar en el PR.
 - **Problemas y cómo los resolví:** el test del `seed` de usuarios contaba todos los usuarios; ahora corre solo ese `seed`.
 - **Pendiente:** BK-10b, BK-10c y BK-10d.

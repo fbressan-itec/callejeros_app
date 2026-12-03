@@ -6,6 +6,8 @@ uno nuevo, oculto por Staff, para probar la moderación. No generan notificacion
 
 from datetime import timedelta
 
+from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.core.management.base import CommandError
 from django.utils import timezone
 
@@ -16,7 +18,8 @@ from apps.users.models import Role, RoleCode, User, UserPreferences
 
 STAFF_EMAIL = "staff@callejeros.ar"
 
-# Personas ficticias del maquetado: cuentas de Miembro sin contraseña (no pueden ingresar).
+# Personas ficticias del maquetado: cuentas de Miembro con la contraseña de
+# prueba (`SEED_USER_PASSWORD`), que se vuelve a poner en cada corrida.
 # "Callejeros R4" es el usuario de prueba de Staff.
 COMMENTER_EMAIL_DOMAIN = "vecinos.callejeros.ar"
 SEED_COMMENTERS = {
@@ -169,16 +172,18 @@ def _get_target(model: type[Alert] | type[News], title: str) -> Alert | News:
 
 
 def _get_commenters(staff: User) -> dict[str, User]:
-    """Crea las personas ficticias que falten. Las que ya están no se tocan."""
+    """Crea las personas ficticias que falten; a las que ya están solo les pone la contraseña."""
     commenters = {"staff": staff}
     role = Role.objects.get(code=RoleCode.MEMBER)
+    # Un solo hash para todas: calcularlo 14 veces hace lento el seed.
+    password_hash = make_password(settings.SEED_USER_PASSWORD)
     for key, (first_name, last_name) in SEED_COMMENTERS.items():
         email = f"{key}@{COMMENTER_EMAIL_DOMAIN}"
         user = User.objects.filter(email=email).first()
         if user is None:
             user = User(email=email, first_name=first_name, last_name=last_name, role=role)
-            user.set_unusable_password()
-            user.save()
+        user.password = password_hash
+        user.save()
         UserPreferences.objects.get_or_create(user=user)
         commenters[key] = user
     return commenters
