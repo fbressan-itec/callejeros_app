@@ -347,13 +347,13 @@ erDiagram
     }
     News {
         int id PK
-        string title
-        string summary
-        string body
-        string tag_label "ej. Próximo Sábado • 16:00 hs"
-        string tag_color "emerald|blue|..."
-        string place
-        string photo "ruta del archivo"
+        string title "hasta 100"
+        string summary "hasta 300"
+        string body "hasta 5000, línea vacía = párrafo nuevo"
+        string tag_label "hasta 40, ej. Próximo Sábado • 16:00 hs"
+        string tag_color "emerald|blue"
+        string place "opcional, hasta 150"
+        string photo "obligatoria, JPG/PNG/WEBP hasta 5 MB"
         int author_id FK
         bool is_active
         datetime created_at
@@ -391,7 +391,7 @@ erDiagram
 | Tabla | Para qué |
 | :--- | :--- |
 | `Alert` | Alerta Callejeros. Exige cuenta, se publica al instante y aparece en el mapa mientras está abierta. |
-| `News` | Noticias y eventos. Las cargan Staff y Refugio verificado. |
+| `News` | Noticias y eventos. Las cargan Refugio verificado, Staff y Admin. |
 | `Comment` | Comentarios de alertas **y** de noticias en una sola tabla. Exige cuenta y se publica al instante. |
 | `Notification` | Avisos de la campanita, generados por los eventos (publicación aprobada, solicitud respondida, etc.). |
 
@@ -405,6 +405,7 @@ erDiagram
 - **Editar y borrar:** solo el autor; una alerta resuelta u oculta ya no se edita. Borrar es baja lógica (`is_active = False`).
 - **Ocultar (moderación):** lo hacen Staff o Admin, con motivo opcional (si no se escribe, se guarda uno genérico). Es final: no se vuelve a mostrar. El autor ve el motivo en "Mis alertas", pero no quién la ocultó.
 - **Avisos al autor:** cuando Staff oculta su alerta, o cuando Staff o Admin la resuelven, el autor recibe una `Notification` (etiqueta `post`, respeta `notify_requests_and_posts`).
+- **Noticias:** se publican al instante, sin borradores ni revisión. El listado y el detalle públicos no muestran las dadas de baja (`is_active = False`) ni las de un usuario desactivado (se ocultan para todos sin tocar los datos: al reactivarlo vuelven solas). Si el autor pierde el rol, la noticia sigue visible.
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
 ## Índices

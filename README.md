@@ -147,6 +147,8 @@ Documentación interactiva con Swagger: <https://callejeros-api.onrender.com/api
 | `POST /api/alerts/{id}/resolve/` | Autor, Staff o Admin | Marca la alerta como resuelta. |
 | `GET /api/alerts/moderation/` | Staff o Admin | Todas las alertas, también las ocultas, para moderar. |
 | `POST /api/alerts/{id}/hide/` | Staff o Admin | Oculta una alerta con motivo. |
+| `GET /api/news/` · `GET /api/news/{id}/` | Público | Noticias, de la más nueva a la más antigua, y la noticia completa. |
+| `POST /api/news/` | Refugio verificado, Staff o Admin | Publica una noticia con foto. |
 
 ## Base de datos
 
