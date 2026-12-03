@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertCard } from "@/components/alerts/AlertCard";
 import { AlertDetailModal } from "@/components/alerts/AlertDetailModal";
+import { AlertsMapSection } from "@/components/alerts/AlertsMapSection";
 import { BackButton } from "@/components/layout/BackButton";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { type AlertListParams, fetchAlerts } from "@/lib/alerts/api";
@@ -208,6 +209,8 @@ export function AlertsView() {
           mapa.
         </p>
       </header>
+
+      <AlertsMapSection onOpen={handleOpen} />
 
       <section
         id="listado"
