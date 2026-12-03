@@ -23,7 +23,7 @@ function pluralize(count: number, singular: string, plural: string): string {
   return `Hace ${count} ${count === 1 ? singular : plural}`;
 }
 
-/** "Recién publicado", "Hace 18 minutos", "Hace 2 horas" o "Hace 3 días" desde una fecha ISO. */
+/** "Recién publicado", "Hace 18 minutos", "Hace 2 horas", "Ayer" o "Hace 3 días" desde una fecha ISO. */
 export function formatTimeAgo(isoDate: string, now: Date = new Date()): string {
   const elapsed = now.getTime() - new Date(isoDate).getTime();
   if (Number.isNaN(elapsed)) return "Reciente";
@@ -34,7 +34,8 @@ export function formatTimeAgo(isoDate: string, now: Date = new Date()): string {
   if (elapsed < DAY_MS) {
     return pluralize(Math.floor(elapsed / HOUR_MS), "hora", "horas");
   }
-  return pluralize(Math.floor(elapsed / DAY_MS), "día", "días");
+  if (elapsed < 2 * DAY_MS) return "Ayer";
+  return `Hace ${Math.floor(elapsed / DAY_MS)} días`;
 }
 
 /** Enlace `tel:` sin espacios ni guiones. */

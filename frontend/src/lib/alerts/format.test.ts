@@ -17,7 +17,8 @@ describe("formatTimeAgo", () => {
     ["2026-12-03T11:42:00Z", "Hace 18 minutos"],
     ["2026-12-03T11:00:00Z", "Hace 1 hora"],
     ["2026-12-03T10:05:00Z", "Hace 1 hora"],
-    ["2026-12-02T12:00:00Z", "Hace 1 día"],
+    ["2026-12-02T12:00:00Z", "Ayer"],
+    ["2026-12-01T12:00:00Z", "Hace 2 días"],
     ["2026-11-30T12:00:00Z", "Hace 3 días"],
     ["no es una fecha", "Reciente"],
   ])("%s → %s", (date, expected) => {
