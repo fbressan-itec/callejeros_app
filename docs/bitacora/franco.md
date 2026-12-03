@@ -851,3 +851,19 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** FR-12b (mapa), FR-12c (reportar) y FR-12d (resolver y moderar). Hasta FR-12c, el botón flotante lleva a "No encontramos esta alerta".
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — FR-12b: mapa de alertas
+
+- **Tarjeta:** #213 (FR-12b), de la épica #30 (FR-12)
+- **Rama:** feature/fr12-213-mapa
+- **Área:** front / test / docs
+- **Qué hice:**
+  - Mapa real de Leaflet y OpenStreetMap arriba del listado, con las alertas abiertas.
+  - Cada marcador tiene el color y el ícono de su situación y abre la ficha, con el mouse o el teclado.
+  - En el celular, un dedo mueve la página y dos mueven el mapa.
+  - Estados de carga y error, tests y comparación con el maquetado.
+- **Decisiones tomadas:** el título y la leyenda van arriba del mapa para no taparlo. En modo oscuro el mapa se oscurece. La rueda del mouse no hace zoom, así no traba el desplazamiento de la página.
+- **Problemas y cómo los resolví:** al salir y volver a la pantalla, Next la guarda oculta y Leaflet destruye su mapa; ahora se arma uno nuevo al volver. La esquina redondeada cortaba el texto de OpenStreetMap y le sumé margen.
+- **Pendiente:** FR-12c (reportar) y FR-12d (resolver y moderar).
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.

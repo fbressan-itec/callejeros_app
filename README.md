@@ -33,7 +33,7 @@ Proyecto integrador de la **Práctica Profesionalizante II**, Tecnicatura Superi
 | :--- | :--- |
 | Back | Python 3.13 · Django 5.2 · Django REST Framework · SimpleJWT · drf-spectacular (Swagger) · uv · pytest · ruff |
 | Base de datos | ORM de Django · SQLite (local) · PostgreSQL (producción) |
-| Front | Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · react-hook-form + zod · Vitest · ESLint · Prettier |
+| Front | Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · react-hook-form + zod · Leaflet · Vitest · ESLint · Prettier |
 | DevOps | Docker · GitHub Actions · Render (back y base) · Vercel (front) · Cloudinary (fotos) |
 
 ## Arquitectura

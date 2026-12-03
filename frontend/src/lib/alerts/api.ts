@@ -1,5 +1,6 @@
 import type {
   AlertItem,
+  AlertMapMarker,
   AlertSituation,
   AlertStatus,
 } from "@/lib/alerts/types";
@@ -54,4 +55,11 @@ export function fetchAlertById(
       }),
     { allowPublicFallback: true },
   );
+}
+
+/** Marcadores del mapa, sin paginar (`GET /api/alerts/map/`, público). */
+export function fetchAlertMarkers(
+  options: FetchAlertOptions = {},
+): Promise<AlertMapMarker[]> {
+  return api.get<AlertMapMarker[]>("alerts/map/", { signal: options.signal });
 }

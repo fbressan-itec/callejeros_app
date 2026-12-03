@@ -30,3 +30,9 @@ export interface AlertItem {
   resolved_at: string | null;
   comments_count: number;
 }
+
+/** Marcador de `GET /api/alerts/map/`: solo alertas abiertas y visibles. */
+export type AlertMapMarker = Pick<
+  AlertItem,
+  "id" | "title" | "situation" | "latitude" | "longitude"
+>;

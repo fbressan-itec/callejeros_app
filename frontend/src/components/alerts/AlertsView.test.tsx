@@ -14,6 +14,11 @@ vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
 }));
 
+// El mapa tiene sus propios tests
+vi.mock("@/components/alerts/AlertsMapSection", () => ({
+  AlertsMapSection: () => null,
+}));
+
 function makePage(results: AlertItem[], overrides = {}) {
   return {
     count: results.length,
