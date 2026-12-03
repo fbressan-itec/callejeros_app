@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/notifications/", include("apps.notifications.urls")),
     path("api/alerts/", include("apps.alerts.urls")),
     path("api/news/", include("apps.news.urls")),
+    path("api/", include("apps.comments.urls")),
 ]
 
 # Solo en desarrollo: Django sirve las fotos subidas (`/media/...`) para que el front
