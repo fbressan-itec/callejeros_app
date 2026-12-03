@@ -84,6 +84,8 @@ Detalle de cada endpoint: permisos, parámetros y reglas. La documentación inte
 | `GET /api/news/` | Público (`AllowAny`) | Lista paginada de a 12 (`{ count, next, previous, results }`, `?page=2`) de las noticias completas, de la más nueva a la más antigua, con el autor y su insignia de rol. No incluye las dadas de baja ni las de usuarios desactivados. |
 | `POST /api/news/` | Refugio verificado, Staff o Admin (`IsShelterStaffOrAdmin`) | Publica al instante una noticia en `multipart/form-data`: `title` (hasta 100), `summary` (hasta 300), `body` (hasta 5000; una línea vacía separa párrafos), `tag_label` (hasta 40), `tag_color` (`emerald` o `blue`), `place` (opcional, hasta 150) y `photo` (JPG, PNG o WEBP, hasta 5 MB). Un Miembro recibe `403`; sin sesión, `401`. |
 | `GET /api/news/{id}/` | Público (`AllowAny`) | Noticia completa. Si está dada de baja o su autor está desactivado, responde `404` para todos. |
+| `PATCH /api/news/{id}/` | Autor (Refugio verificado, Staff o Admin) · Staff y Admin, todas | Edita los campos que llegan, en `multipart/form-data` o JSON (sin foto). Si llega `photo`, reemplaza a la anterior. Un Refugio sobre una noticia ajena, o un autor que perdió el rol, reciben `403`. |
+| `DELETE /api/news/{id}/` | Igual que `PATCH` | Da de baja la noticia con baja lógica (`is_active=False`, `204`). |
 
 ## Endpoints de notificaciones (`/api/notifications/`)
 

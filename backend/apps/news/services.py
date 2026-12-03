@@ -11,10 +11,17 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from apps.core.validators import validate_image_file
 from apps.news.models import News
 from apps.users.models import User
-from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE, IsShelterStaffOrAdmin, user_has_role
+from apps.users.permissions import (
+    FORBIDDEN_ERROR_MESSAGE,
+    IsShelterStaffOrAdmin,
+    IsStaffOrAdmin,
+    user_has_role,
+)
 
 # Los mismos roles que deja pasar el permiso de la vista (alcance F1).
 PUBLISHER_ROLES = frozenset(IsShelterStaffOrAdmin.allowed_roles)
+# Además de las propias, gestionan las noticias de cualquiera.
+MANAGER_ROLES = frozenset(IsStaffOrAdmin.allowed_roles)
 
 MAX_TITLE_LENGTH = News._meta.get_field("title").max_length
 MAX_SUMMARY_LENGTH = News._meta.get_field("summary").max_length
@@ -44,12 +51,17 @@ TEXT_FIELD_RULES: tuple[tuple[str, int, str | None, str], ...] = (
 )
 
 
-def _validate_news_fields(data: dict[str, Any]) -> dict[str, Any]:
-    """Recorta espacios y valida las reglas de negocio de una noticia."""
+def _validate_news_fields(data: dict[str, Any], *, partial: bool = False) -> dict[str, Any]:
+    """Recorta espacios y valida las reglas de negocio de una noticia.
+
+    Con `partial=True` (al editar) valida solo los campos que llegan; los demás no cambian.
+    """
     cleaned: dict[str, Any] = {}
     errors: dict[str, list[str]] = {}
 
     for field, max_length, required_error, too_long_error in TEXT_FIELD_RULES:
+        if partial and field not in data:
+            continue
         value = data.get(field)
         value = value.strip() if isinstance(value, str) else ""
         # Los formularios `multipart` mandan los saltos de línea como `\r\n`.
@@ -60,9 +72,10 @@ def _validate_news_fields(data: dict[str, Any]) -> dict[str, Any]:
             errors[field] = [too_long_error]
         cleaned[field] = value
 
-    if data.get("tag_color") not in News.TagColor.values:
-        errors["tag_color"] = [TAG_COLOR_INVALID_ERROR]
-    cleaned["tag_color"] = data.get("tag_color")
+    if not partial or "tag_color" in data:
+        if data.get("tag_color") not in News.TagColor.values:
+            errors["tag_color"] = [TAG_COLOR_INVALID_ERROR]
+        cleaned["tag_color"] = data.get("tag_color")
 
     if errors:
         raise ValidationError(errors)
@@ -109,3 +122,43 @@ def get_public_news_queryset() -> QuerySet[News]:
 def get_public_news_or_404(*, news_id: int) -> News:
     """Noticia completa; 404 si está dada de baja o su autor está desactivado."""
     return get_object_or_404(get_public_news_queryset(), pk=news_id)
+
+
+# -- Editar y dar de baja (BK-13b) ------------------------------------------------------
+
+
+def can_manage_news(*, news: News, actor: Any) -> bool:
+    """Cada uno gestiona las suyas mientras pueda publicar; Staff y Admin, todas."""
+    if user_has_role(actor, MANAGER_ROLES):
+        return True
+    return news.author_id == getattr(actor, "pk", None) and user_has_role(actor, PUBLISHER_ROLES)
+
+
+def _lock_manageable_news(*, news: News, actor: User) -> News:
+    """Controla el permiso y bloquea la fila, para no pisar un cambio simultáneo."""
+    if not can_manage_news(news=news, actor=actor):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+    return get_object_or_404(News.objects.active().select_for_update(), pk=news.pk)
+
+
+@transaction.atomic
+def update_news(*, news: News, actor: User, data: dict[str, Any], photo: Any = None) -> News:
+    """Edita los campos que llegan. Si llega una foto, reemplaza a la anterior."""
+    locked = _lock_manageable_news(news=news, actor=actor)
+
+    cleaned = _validate_news_fields(data, partial=True)
+    if photo is not None:
+        cleaned["photo"] = _validate_photo(photo)
+
+    for field, value in cleaned.items():
+        setattr(locked, field, value)
+    locked.save(update_fields=[*cleaned, "updated_at"])
+    return locked
+
+
+@transaction.atomic
+def delete_news(*, news: News, actor: User) -> News:
+    """Da de baja la noticia con baja lógica."""
+    locked = _lock_manageable_news(news=news, actor=actor)
+    locked.deactivate()
+    return locked

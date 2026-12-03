@@ -405,7 +405,8 @@ erDiagram
 - **Editar y borrar:** solo el autor; una alerta resuelta u oculta ya no se edita. Borrar es baja lógica (`is_active = False`).
 - **Ocultar (moderación):** lo hacen Staff o Admin, con motivo opcional (si no se escribe, se guarda uno genérico). Es final: no se vuelve a mostrar. El autor ve el motivo en "Mis alertas", pero no quién la ocultó.
 - **Avisos al autor:** cuando Staff oculta su alerta, o cuando Staff o Admin la resuelven, el autor recibe una `Notification` (etiqueta `post`, respeta `notify_requests_and_posts`).
-- **Noticias:** se publican al instante, sin borradores ni revisión. El listado y el detalle públicos no muestran las dadas de baja (`is_active = False`) ni las de un usuario desactivado (se ocultan para todos sin tocar los datos: al reactivarlo vuelven solas). Si el autor pierde el rol, la noticia sigue visible.
+- **Noticias:** se publican al instante, sin borradores ni revisión. El listado y el detalle públicos no muestran las dadas de baja (`is_active = False`) ni las de un usuario desactivado (se ocultan para todos sin tocar los datos: al reactivarlo vuelven solas). Si el autor pierde el rol, la noticia sigue visible, pero ya no puede gestionarla.
+- **Editar y dar de baja noticias:** el autor, mientras sea Refugio verificado, Staff o Admin; Staff y Admin, todas. La baja es lógica (`is_active = False`). Una noticia de un usuario desactivado no se puede gestionar por la API hasta reactivarlo.
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
 ## Índices
