@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.core.validators import validate_image_file
@@ -164,7 +165,26 @@ def update_news(*, news: News, actor: User, data: dict[str, Any], photo: Any = N
 
 @transaction.atomic
 def delete_news(*, news: News, actor: User) -> News:
-    """Da de baja la noticia con baja lógica."""
+    """Da de baja la noticia con baja lógica y guarda quién y cuándo."""
     locked = _lock_manageable_news(news=news, actor=actor)
-    locked.deactivate()
+    locked.is_active = False
+    locked.deactivated_by = actor
+    locked.deactivated_at = timezone.now()
+    locked.save(update_fields=["is_active", "deactivated_by", "deactivated_at", "updated_at"])
+    return locked
+
+
+@transaction.atomic
+def reactivate_news(*, news: News, actor: User) -> News:
+    """Vuelve a mostrar una noticia y vacía quién la dio de baja y cuándo.
+
+    Solo Staff o Admin; se usa desde el admin de Django (la API no reactiva).
+    """
+    if not user_has_role(actor, MANAGER_ROLES):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+    locked = News.objects.select_for_update().get(pk=news.pk)
+    locked.is_active = True
+    locked.deactivated_by = None
+    locked.deactivated_at = None
+    locked.save(update_fields=["is_active", "deactivated_by", "deactivated_at", "updated_at"])
     return locked
