@@ -4,6 +4,7 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from apps.users import seed as users_seed
 from apps.users.models import RoleCode, User, UserPreferences
 
 
@@ -12,9 +13,9 @@ def test_seed_creates_one_user_per_role_and_is_idempotent(settings):
     settings.DEBUG = True
     settings.SEED_USER_PASSWORD = "claveSeedSegura123"
 
-    call_command("seed")
+    users_seed.run()
     first_run_count = User.objects.count()
-    call_command("seed")
+    users_seed.run()
 
     assert first_run_count == 4
     assert User.objects.count() == 4
