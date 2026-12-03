@@ -10,6 +10,14 @@ export interface AlertPhotoInputProps {
   onChange: (photo: File | null, error: string | null) => void;
 }
 
+/** Dirección local de la foto para la vista previa; solo se aceptan las `blob:` que crea el navegador. */
+function createPreviewUrl(file: File): string | null {
+  const url = URL.createObjectURL(file);
+  if (url.startsWith("blob:")) return url;
+  URL.revokeObjectURL(url);
+  return null;
+}
+
 /** Zona para sacar o elegir la foto del animal, con vista previa (`reportar-alerta.html`). */
 export function AlertPhotoInput({
   photo,
@@ -22,7 +30,7 @@ export function AlertPhotoInput({
   // La vista previa es una dirección local (blob:): se libera al cambiarla o al salir
   function replacePreview(file: File | null) {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-    previewUrlRef.current = file ? URL.createObjectURL(file) : null;
+    previewUrlRef.current = file ? createPreviewUrl(file) : null;
     setPreviewUrl(previewUrlRef.current);
   }
 
