@@ -10,6 +10,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.core.validators import validate_image_file
 from apps.news.models import News
+from apps.notifications.services import notify_news_published
 from apps.users.models import User
 from apps.users.permissions import (
     FORBIDDEN_ERROR_MESSAGE,
@@ -95,14 +96,19 @@ def _validate_photo(photo: Any) -> Any:
 
 @transaction.atomic
 def create_news(*, actor: User, data: dict[str, Any], photo: Any) -> News:
-    """Publica una noticia al instante. Solo Refugio verificado, Staff o Admin."""
+    """Publica una noticia al instante y avisa a quien quiere recibir noticias.
+
+    Solo Refugio verificado, Staff o Admin.
+    """
     if not user_has_role(actor, PUBLISHER_ROLES):
         raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
 
     cleaned = _validate_news_fields(data)
     valid_photo = _validate_photo(photo)
 
-    return News.objects.create(**cleaned, photo=valid_photo, author=actor)
+    news = News.objects.create(**cleaned, photo=valid_photo, author=actor)
+    notify_news_published(news=news)
+    return news
 
 
 def get_public_news_queryset() -> QuerySet[News]:

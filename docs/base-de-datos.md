@@ -407,6 +407,7 @@ erDiagram
 - **Avisos al autor:** cuando Staff oculta su alerta, o cuando Staff o Admin la resuelven, el autor recibe una `Notification` (etiqueta `post`, respeta `notify_requests_and_posts`).
 - **Noticias:** se publican al instante, sin borradores ni revisión. El listado y el detalle públicos no muestran las dadas de baja (`is_active = False`) ni las de un usuario desactivado (se ocultan para todos sin tocar los datos: al reactivarlo vuelven solas). Si el autor pierde el rol, la noticia sigue visible, pero ya no puede gestionarla.
 - **Editar y dar de baja noticias:** el autor, mientras sea Refugio verificado, Staff o Admin; Staff y Admin, todas. La baja es lógica (`is_active = False`). Una noticia de un usuario desactivado no se puede gestionar por la API hasta reactivarlo.
+- **Aviso de noticia nueva:** al publicarla por la API, cada usuario activo con `notify_news_and_events` activada, menos el autor, recibe una `Notification` (etiqueta `community`).
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
 ## Índices

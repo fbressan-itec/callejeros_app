@@ -66,7 +66,8 @@ class NewsListCreateView(APIView):
         tags=[NEWS_TAG],
         summary="Publicar una noticia",
         description=(
-            "Publica una noticia al instante (sin borradores ni revisión). Se envía como "
+            "Publica una noticia al instante (sin borradores ni revisión) y avisa a los usuarios "
+            "que quieren recibir noticias. Se envía como "
             "`multipart/form-data` con la foto obligatoria (JPG, PNG o WEBP, hasta 5 MB). "
             "`place` es opcional. "
             "Permiso: Refugio verificado, Staff o Admin (`IsShelterStaffOrAdmin`)."

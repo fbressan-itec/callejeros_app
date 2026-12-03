@@ -16,6 +16,7 @@ from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE
 if TYPE_CHECKING:
     from apps.adoptions.models import AdoptionRequest
     from apps.alerts.models import Alert
+    from apps.news.models import News
     from apps.pets.models import Pet
 
 MAX_TITLE_LENGTH = 200
@@ -317,3 +318,34 @@ def notify_alert_resolved_by_staff(*, alert: "Alert") -> Notification | None:
         link=f"/alertas/{alert.pk}",
         preference_field="notify_requests_and_posts",
     )
+
+
+NEWS_NOTIFICATION_BATCH_SIZE = 500
+
+
+def notify_news_published(*, news: "News") -> int:
+    """Avisa de una noticia nueva y devuelve cuántos avisos creó (BK-13c).
+
+    Les llega a los usuarios activos con la preferencia "noticias y eventos" activada, menos
+    al autor. Sin preferencias guardadas se avisa igual, como en `create_notification`. Las
+    filas se crean en bloque, para no hacer varias consultas por cada usuario.
+    """
+    recipients = (
+        User.objects.filter(is_active=True)
+        .exclude(pk=news.author_id)
+        .exclude(preferences__notify_news_and_events=False)
+    )
+    created = Notification.objects.bulk_create(
+        [
+            Notification(
+                recipient=recipient,
+                title=f"Nueva noticia: {news.title}",
+                text=news.summary,
+                tag=Notification.Tag.COMMUNITY,
+                link=f"/noticias/{news.pk}",
+            )
+            for recipient in recipients
+        ],
+        batch_size=NEWS_NOTIFICATION_BATCH_SIZE,
+    )
+    return len(created)

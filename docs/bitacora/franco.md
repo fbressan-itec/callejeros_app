@@ -737,3 +737,18 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-13c.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — BK-13c: avisos de una noticia nueva
+
+- **Tarjeta:** #198 (BK-13c), de la épica #16 (BK-13)
+- **Rama:** feature/bk13-198-avisar-noticia-nueva (sale de la rama de BK-13b)
+- **Área:** back / test / docs
+- **Qué hice:**
+  - Al publicar una noticia se avisa a los usuarios activos con la preferencia "noticias y eventos" activada, menos al autor.
+  - Los avisos se crean en bloque, para no hacer varias consultas por usuario.
+  - Tests de punta a punta y documentación.
+- **Decisiones tomadas:** quedan para aprobar en el PR (por ejemplo, el texto del aviso).
+- **Problemas y cómo los resolví:** BK-13b todavía no está en `develop`, así que esta rama sale de la suya; los PR se mergean en orden.
+- **Pendiente:** revisar y mergear los PR en orden, y cerrar la épica #16.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
