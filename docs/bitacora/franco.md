@@ -900,3 +900,19 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** nada.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — FR-12d: resolver y moderar alertas
+
+- **Tarjeta:** #215 (FR-12d), de la épica #30 (FR-12)
+- **Rama:** feature/fr12-215-moderar
+- **Área:** front / test / docs
+- **Qué hice:**
+  - Pestaña "🚨 Alertas" en el panel de Staff, con filtros Abiertas, Resueltas y Ocultas (arranca en abiertas y visibles).
+  - Ocultar con motivo opcional y marcar como resuelta, las dos con una confirmación que avisa que no se puede deshacer.
+  - "Marcar como resuelta" en la ficha, solo para quien publicó la alerta. Al resolverla, el listado y el mapa se actualizan.
+  - Tests y comparación con el sistema de diseño.
+- **Decisiones tomadas:** las ocultas van aparte, sean abiertas o resueltas. Una resuelta todavía se puede ocultar. El resto queda para aprobar en el PR.
+- **Problemas y cómo los resolví:** la confirmación se abre encima de la ficha, que ya es una ventana: Escape cerraba las dos y se soltaba el scroll del fondo. Ahora Escape cierra solo la de arriba y el fondo sigue fijo.
+- **Pendiente:** cerrar la épica FR-12 (#30) cuando se mergee.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
