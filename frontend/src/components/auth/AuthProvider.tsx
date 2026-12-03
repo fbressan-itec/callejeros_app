@@ -8,6 +8,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import {
@@ -114,8 +115,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+const subscribeToNothing = () => () => {};
+
+/**
+ * `false` solo mientras React hidrata el HTML que armó el servidor; `true` en el resto.
+ */
+function useIsHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+}
+
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
+  const isHydrated = useIsHydrated();
+  if (context && !isHydrated) {
+    // El servidor no conoce la sesión: mientras se hidrata, se responde lo mismo que vio él.
+    // Si no, una parte que se hidrata tarde (por ejemplo, el menú) ya ve la sesión y no coincide.
+    return { ...context, user: null, isAuthenticated: false, isLoading: true };
+  }
   if (!context) {
     return {
       user: null,
