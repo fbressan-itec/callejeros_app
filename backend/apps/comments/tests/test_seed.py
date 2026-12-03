@@ -47,13 +47,25 @@ def test_comments_are_valid_and_newer_than_their_target():
         assert comment.created_at > (comment.alert or comment.news).created_at
 
 
-def test_fictional_people_are_members_who_cannot_log_in():
+def test_fictional_people_are_members_with_the_seed_password(settings):
     call_command("seed")
 
     people = User.objects.filter(email__endswith=f"@{comments_seed.COMMENTER_EMAIL_DOMAIN}")
     assert people.count() == 14
     assert {person.role.code for person in people} == {RoleCode.MEMBER}
-    assert not any(person.has_usable_password() for person in people)
+    assert all(person.check_password(settings.SEED_USER_PASSWORD) for person in people)
+
+
+def test_run_again_restores_the_seed_password(settings):
+    call_command("seed")
+    person = User.objects.get(email=f"carla@{comments_seed.COMMENTER_EMAIL_DOMAIN}")
+    person.set_unusable_password()
+    person.save()
+
+    call_command("seed")
+
+    person.refresh_from_db()
+    assert person.check_password(settings.SEED_USER_PASSWORD)
 
 
 def test_run_twice_does_not_duplicate_and_respects_changes():
