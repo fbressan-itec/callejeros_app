@@ -791,3 +791,17 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-10b, BK-10c y BK-10d.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — BK-10b: editar y borrar comentarios
+
+- **Tarjeta:** #205 (BK-10b), de la épica #13 (BK-10)
+- **Rama:** feature/bk10-205-editar-borrar (sale de la rama de BK-10a)
+- **Área:** back / test / docs
+- **Qué hice:**
+  - `PATCH` y `DELETE /api/comments/{id}/`, solo para el autor y con baja lógica.
+  - Tests de cada permiso y documentación.
+- **Decisiones tomadas:** en una alerta resuelta se puede borrar, pero no editar. El resto queda para aprobar en el PR.
+- **Problemas y cómo los resolví:** BK-10a todavía no está en `develop`, así que esta rama sale de la suya; los PR se mergean en orden.
+- **Pendiente:** BK-10c y BK-10d.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
