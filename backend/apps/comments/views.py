@@ -9,21 +9,28 @@ from rest_framework.views import APIView
 
 from apps.alerts.models import Alert
 from apps.comments.serializers import (
+    CommentHideSerializer,
+    CommentModerationSerializer,
     CommentSerializer,
     CommentWriteSerializer,
+    PaginatedCommentModerationSerializer,
     PaginatedCommentSerializer,
 )
 from apps.comments.services import (
+    TARGET_FILTERS,
     create_comment,
     delete_comment,
     get_alert_for_comments_or_404,
+    get_moderation_queryset,
     get_news_for_comments_or_404,
     get_visible_comment_or_404,
     get_visible_comments_queryset,
+    hide_comment,
     update_comment,
 )
 from apps.core.pagination import StandardPageNumberPagination
 from apps.news.models import News
+from apps.users.permissions import IsStaffOrAdmin
 
 COMMENTS_TAG = "Comentarios"
 
@@ -42,6 +49,7 @@ NEWS_NOT_FOUND_RESPONSE = OpenApiResponse(
 COMMENT_NOT_FOUND_RESPONSE = OpenApiResponse(
     description="Comentario inexistente, borrado, oculto o que no podés ver."
 )
+NOT_MODERATOR_RESPONSE = OpenApiResponse(description="No es Staff ni Admin.")
 
 
 class BaseCommentListCreateView(APIView):
@@ -205,3 +213,86 @@ class CommentDetailView(APIView):
         comment = get_visible_comment_or_404(comment_id=comment_id, viewer=request.user)
         delete_comment(comment=comment, actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CommentModerationListView(APIView):
+    """GET /api/comments/moderation/ — Pestaña de comentarios del panel de Staff."""
+
+    permission_classes = (IsStaffOrAdmin,)
+
+    @extend_schema(
+        operation_id="comments_moderation_list",
+        tags=[COMMENTS_TAG],
+        summary="Lista de moderación de comentarios",
+        description=(
+            "Devuelve paginados de a 12 (`count`, `next`, `previous`, `results`) los "
+            "comentarios de alertas y noticias, del más nuevo al más viejo, también los ocultos "
+            "y los de usuarios desactivados. No incluye los borrados ni los de alertas borradas "
+            "o noticias dadas de baja. Permiso: Staff o Admin (`IsStaffOrAdmin`)."
+        ),
+        parameters=[
+            PAGE_PARAMETER,
+            OpenApiParameter(
+                name="hidden",
+                type=OpenApiTypes.BOOL,
+                description="Opcional: `true` (solo ocultos) o `false` (solo visibles).",
+            ),
+            OpenApiParameter(
+                name="target",
+                type=OpenApiTypes.STR,
+                enum=list(TARGET_FILTERS),
+                description="Opcional: solo los de alertas (`alert`) o de noticias (`news`).",
+            ),
+        ],
+        responses={
+            200: PaginatedCommentModerationSerializer,
+            400: OpenApiResponse(description="Filtro inválido."),
+            401: UNAUTHORIZED_RESPONSE,
+            403: NOT_MODERATOR_RESPONSE,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        comments = get_moderation_queryset(
+            actor=request.user,
+            hidden=request.query_params.get("hidden"),
+            target=request.query_params.get("target"),
+        )
+        paginator = StandardPageNumberPagination()
+        page = paginator.paginate_queryset(comments, request, view=self)
+        return paginator.get_paginated_response(CommentModerationSerializer(page, many=True).data)
+
+
+class CommentHideView(APIView):
+    """POST /api/comments/{id}/hide/ — Staff o Admin ocultan un comentario con motivo."""
+
+    permission_classes = (IsStaffOrAdmin,)
+
+    @extend_schema(
+        operation_id="comments_hide",
+        tags=[COMMENTS_TAG],
+        summary="Ocultar un comentario (moderación)",
+        description=(
+            "Oculta un comentario y guarda quién, cuándo y el motivo. `reason` es opcional: si "
+            "llega vacío se guarda un motivo genérico. Ocultar es final. "
+            "Permiso: Staff o Admin (`IsStaffOrAdmin`)."
+        ),
+        request=CommentHideSerializer,
+        responses={
+            200: CommentModerationSerializer,
+            400: OpenApiResponse(description="Ya está oculto o el motivo es muy largo."),
+            401: UNAUTHORIZED_RESPONSE,
+            403: NOT_MODERATOR_RESPONSE,
+            404: OpenApiResponse(
+                description="Comentario inexistente, borrado, o de una alerta o noticia borrada."
+            ),
+        },
+    )
+    def post(self, request: Request, comment_id: int) -> Response:
+        serializer = CommentHideSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comment = hide_comment(
+            comment_id=comment_id,
+            actor=request.user,
+            reason=serializer.validated_data["reason"],
+        )
+        return Response(CommentModerationSerializer(comment).data)

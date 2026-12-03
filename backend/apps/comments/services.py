@@ -3,9 +3,10 @@
 from typing import Any
 
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.alerts.models import Alert
@@ -193,4 +194,97 @@ def delete_comment(*, comment: Comment, actor: User) -> Comment:
     locked = _lock_own_comment(comment=comment, actor=actor)
     get_visible_comment_or_404(comment_id=locked.pk, viewer=actor)
     locked.deactivate()
+    return locked
+
+
+# -- Moderación de Staff (BK-10c) -------------------------------------------------------
+
+INVALID_HIDDEN_FILTER_ERROR = "El filtro de ocultos debe ser true o false."
+INVALID_TARGET_FILTER_ERROR = "El filtro de origen debe ser alert o news."
+MAX_HIDDEN_REASON_LENGTH = Comment._meta.get_field("hidden_reason").max_length
+ALREADY_HIDDEN_ERROR = "El comentario ya está oculto."
+HIDDEN_REASON_TOO_LONG_ERROR = (
+    f"El motivo no puede superar los {MAX_HIDDEN_REASON_LENGTH} caracteres."
+)
+# Genérico a propósito, como en las alertas: no se le dan explicaciones a quien publica
+# contenido malicioso.
+DEFAULT_HIDDEN_REASON = (
+    "Tu comentario fue ocultado porque no cumple con las pautas de Callejeros Río Cuarto."
+)
+
+HIDDEN_FILTERS = {"true": True, "false": False}
+TARGET_FILTERS = {"alert": Q(alert__isnull=False), "news": Q(news__isnull=False)}
+
+
+def _ensure_moderator(actor: Any) -> None:
+    if not user_has_role(actor, MODERATOR_ROLES):
+        raise PermissionDenied(FORBIDDEN_ERROR_MESSAGE)
+
+
+def _moderable_comments_queryset() -> QuerySet[Comment]:
+    """Comentarios no borrados, sin los de alertas borradas ni noticias dadas de baja."""
+    return (
+        Comment.objects.active()
+        .exclude(alert__is_active=False)
+        .exclude(news__is_active=False)
+        .select_related("author__role", "author__preferences", "hidden_by__role", "alert", "news")
+    )
+
+
+def get_moderation_queryset(
+    *,
+    actor: User,
+    hidden: str | None = None,
+    target: str | None = None,
+) -> QuerySet[Comment]:
+    """Lista de moderación del panel de Staff, del más nuevo al más viejo.
+
+    Incluye los ocultos y los de usuarios desactivados. El permiso se repite acá además
+    de en la vista.
+    """
+    _ensure_moderator(actor)
+
+    errors: dict[str, list[str]] = {}
+    hidden = (hidden or "").strip().lower()
+    if hidden and hidden not in HIDDEN_FILTERS:
+        errors["hidden"] = [INVALID_HIDDEN_FILTER_ERROR]
+    if target and target not in TARGET_FILTERS:
+        errors["target"] = [INVALID_TARGET_FILTER_ERROR]
+    if errors:
+        raise ValidationError(errors)
+
+    queryset = _moderable_comments_queryset()
+    if hidden:
+        queryset = queryset.filter(is_hidden=HIDDEN_FILTERS[hidden])
+    if target:
+        queryset = queryset.filter(TARGET_FILTERS[target])
+    return queryset.order_by("-created_at", "-id")
+
+
+@transaction.atomic
+def hide_comment(*, comment_id: int, actor: User, reason: str = "") -> Comment:
+    """Staff o Admin ocultan un comentario de cualquiera. Ocultar es final.
+
+    Guarda quién, cuándo y el motivo; si no se escribe, se guarda uno genérico.
+    """
+    _ensure_moderator(actor)
+    cleaned_reason = reason.strip() if isinstance(reason, str) else ""
+    if len(cleaned_reason) > MAX_HIDDEN_REASON_LENGTH:
+        raise ValidationError({"reason": [HIDDEN_REASON_TOO_LONG_ERROR]})
+
+    # Bloquea la fila: si dos personas lo ocultan a la vez, la segunda recibe el error.
+    locked = get_object_or_404(
+        _moderable_comments_queryset().select_for_update(of=("self",)),
+        pk=comment_id,
+    )
+    if locked.is_hidden:
+        raise ValidationError({"detail": [ALREADY_HIDDEN_ERROR]})
+
+    locked.is_hidden = True
+    locked.hidden_by = actor
+    locked.hidden_reason = cleaned_reason or DEFAULT_HIDDEN_REASON
+    locked.hidden_at = timezone.now()
+    locked.save(
+        update_fields=["is_hidden", "hidden_by", "hidden_reason", "hidden_at", "updated_at"]
+    )
     return locked

@@ -5,6 +5,8 @@ from django.urls import path
 from apps.comments.views import (
     AlertCommentListCreateView,
     CommentDetailView,
+    CommentHideView,
+    CommentModerationListView,
     NewsCommentListCreateView,
 )
 
@@ -21,5 +23,11 @@ urlpatterns = [
         NewsCommentListCreateView.as_view(),
         name="news-comments",
     ),
+    path(
+        "comments/moderation/",
+        CommentModerationListView.as_view(),
+        name="comment-moderation",
+    ),
     path("comments/<int:comment_id>/", CommentDetailView.as_view(), name="comment-detail"),
+    path("comments/<int:comment_id>/hide/", CommentHideView.as_view(), name="comment-hide"),
 ]
