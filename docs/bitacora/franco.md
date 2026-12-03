@@ -867,3 +867,17 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** FR-12c (reportar) y FR-12d (resolver y moderar).
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — Error de hidratación en el menú del celular
+
+- **Tarjeta:** #77 (BF-01)
+- **Rama:** bugfix/bf01-77-hidratacion-menu
+- **Área:** front / test / docs
+- **Qué hice:**
+  - Arreglé el error de Next que aparecía al cargar una página con la sesión iniciada: el menú del celular mostraba "Cuenta activa" y el servidor había armado "Bienvenido a Callejeros".
+  - Tests de que el servidor y la primera carga del navegador dan lo mismo.
+- **Decisiones tomadas:** mientras React hidrata, `useAuth` responde lo mismo que el servidor (sin sesión y cargando). Apenas termina, se ve la sesión. Así se arregla para todas las pantallas, no solo para el menú.
+- **Problemas y cómo los resolví:** el encabezado se hidrata después que el resto, cuando la sesión ya está cargada. Por eso no coincidía con el HTML del servidor.
+- **Pendiente:** nada.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
