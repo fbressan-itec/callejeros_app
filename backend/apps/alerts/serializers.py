@@ -15,6 +15,7 @@ from apps.alerts.services import (
     SPECIES_INVALID_ERROR,
     TITLE_REQUIRED_ERROR,
     can_see_contact_phone,
+    get_comments_count,
 )
 from apps.users.models import User
 from apps.users.serializers import RoleSummarySerializer
@@ -54,6 +55,9 @@ class AlertSerializer(serializers.ModelSerializer):
 
     published_by = AlertPublisherSerializer(read_only=True)
     contact_phone = serializers.SerializerMethodField()
+    comments_count = serializers.SerializerMethodField(
+        help_text="Comentarios visibles: sin borrados, ocultos ni de usuarios desactivados."
+    )
     latitude = _coordinate_field()
     longitude = _coordinate_field()
 
@@ -74,6 +78,7 @@ class AlertSerializer(serializers.ModelSerializer):
             "published_by",
             "created_at",
             "resolved_at",
+            "comments_count",
         )
         read_only_fields = fields
 
@@ -83,6 +88,9 @@ class AlertSerializer(serializers.ModelSerializer):
         if can_see_contact_phone(alert=alert, viewer=viewer):
             return alert.contact_phone
         return None
+
+    def get_comments_count(self, alert: Alert) -> int:
+        return get_comments_count(alert)
 
 
 class AlertCreateSerializer(serializers.Serializer):
