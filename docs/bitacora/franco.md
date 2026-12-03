@@ -820,3 +820,18 @@ Formato de cada entrada: ver [LEEME.md](LEEME.md). Las entradas nuevas van al fi
 - **Pendiente:** BK-10d.
 - **PR:** pendiente
 - **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.
+
+## 2026-12-03 — BK-10d: avisos de comentarios
+
+- **Tarjeta:** #207 (BK-10d), de la épica #13 (BK-10)
+- **Rama:** feature/bk10-207-avisos (sale de la rama de BK-10c)
+- **Área:** back / test / docs
+- **Qué hice:**
+  - Aviso al autor cuando Staff oculta su comentario, con el motivo.
+  - Aviso a quien publicó una alerta cuando recibe comentarios.
+  - Tests de punta a punta y documentación.
+- **Decisiones tomadas:** si ya hay un aviso sin leer de esa alerta, no se suma otro. El resto queda para aprobar en el PR.
+- **Problemas y cómo los resolví:** BK-10c todavía no está en `develop`, así que esta rama sale de la suya; los PR se mergean en orden.
+- **Pendiente:** revisar y mergear los PR en orden, y cerrar la épica #13.
+- **PR:** pendiente
+- **IA usada:** Claude Code — como ayuda puntual en el código, los tests y la documentación.

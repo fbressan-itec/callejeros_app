@@ -16,6 +16,7 @@ from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE
 if TYPE_CHECKING:
     from apps.adoptions.models import AdoptionRequest
     from apps.alerts.models import Alert
+    from apps.comments.models import Comment
     from apps.news.models import News
     from apps.pets.models import Pet
 
@@ -349,3 +350,44 @@ def notify_news_published(*, news: "News") -> int:
         batch_size=NEWS_NOTIFICATION_BATCH_SIZE,
     )
     return len(created)
+
+
+# -- Avisos de comentarios (BK-10d) -----------------------------------------------------
+
+
+def notify_comment_hidden(*, comment: "Comment") -> Notification | None:
+    """Avisa al autor que Staff ocultó su comentario, con el motivo (no quién lo ocultó)."""
+    target = comment.alert or comment.news
+    section = "alertas" if comment.alert_id is not None else "noticias"
+    reason = (comment.hidden_reason or "").strip().rstrip(".")
+    return create_notification(
+        recipient=comment.author,
+        title=f"Ocultamos tu comentario en «{target.title}»",
+        text=f"Motivo: {reason}. Ya no se ve en la página.",
+        tag=Notification.Tag.POST,
+        link=f"/{section}/{target.pk}",
+        preference_field="notify_requests_and_posts",
+    )
+
+
+def notify_alert_commented(*, comment: "Comment") -> Notification | None:
+    """Avisa a quien publicó la alerta que hay comentarios nuevos.
+
+    Si ya tiene este aviso sin leer para la misma alerta, no suma otro.
+    """
+    alert = comment.alert
+    title = f"Hay comentarios nuevos en tu alerta «{alert.title}»"
+    link = f"/alertas/{alert.pk}"
+    already_pending = Notification.objects.active().filter(
+        recipient=alert.published_by, is_read=False, title=title, link=link
+    )
+    if already_pending.exists():
+        return None
+    return create_notification(
+        recipient=alert.published_by,
+        title=title,
+        text="Entrá a la alerta para leerlos y seguir el caso.",
+        tag=Notification.Tag.POST,
+        link=link,
+        preference_field="notify_requests_and_posts",
+    )

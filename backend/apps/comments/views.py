@@ -102,7 +102,8 @@ class AlertCommentListCreateView(BaseCommentListCreateView):
         tags=[COMMENTS_TAG],
         summary="Comentar en una alerta",
         description=(
-            "Publica el comentario al instante, sin revisión previa. Una alerta resuelta, "
+            "Publica el comentario al instante, sin revisión previa, y avisa a quien publicó la "
+            "alerta. Una alerta resuelta, "
             "oculta o de un usuario desactivado no recibe comentarios. "
             "Permiso: usuario autenticado (`IsAuthenticated`)."
         ),
@@ -272,7 +273,8 @@ class CommentHideView(APIView):
         tags=[COMMENTS_TAG],
         summary="Ocultar un comentario (moderación)",
         description=(
-            "Oculta un comentario y guarda quién, cuándo y el motivo. `reason` es opcional: si "
+            "Oculta un comentario, guarda quién, cuándo y el motivo, y avisa a su autor. "
+            "`reason` es opcional: si "
             "llega vacío se guarda un motivo genérico. Ocultar es final. "
             "Permiso: Staff o Admin (`IsStaffOrAdmin`)."
         ),

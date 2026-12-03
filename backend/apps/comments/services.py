@@ -14,6 +14,7 @@ from apps.alerts.services import MODERATOR_ROLES, get_visible_alert_or_404
 from apps.comments.models import Comment, visible_comments_filter
 from apps.news.models import News
 from apps.news.services import get_public_news_or_404, get_public_news_queryset
+from apps.notifications.services import notify_alert_commented, notify_comment_hidden
 from apps.users.models import RoleCode, User
 from apps.users.permissions import FORBIDDEN_ERROR_MESSAGE, user_has_role
 
@@ -137,7 +138,11 @@ def create_comment(
         alert_id=alert.pk if alert is not None else None,
         news_id=news.pk if news is not None else None,
     )
-    return Comment.objects.create(author=actor, text=cleaned, alert=alert, news=news)
+    comment = Comment.objects.create(author=actor, text=cleaned, alert=alert, news=news)
+    # Los comentarios en noticias no avisan, y comentar la propia alerta tampoco (BK-10d).
+    if alert is not None and alert.published_by_id != actor.pk:
+        notify_alert_commented(comment=comment)
+    return comment
 
 
 # -- Editar y borrar (BK-10b) -----------------------------------------------------------
@@ -287,4 +292,7 @@ def hide_comment(*, comment_id: int, actor: User, reason: str = "") -> Comment:
     locked.save(
         update_fields=["is_hidden", "hidden_by", "hidden_reason", "hidden_at", "updated_at"]
     )
+    # Nadie recibe avisos de lo que hace uno mismo (BK-10d).
+    if actor.pk != locked.author_id:
+        notify_comment_hidden(comment=locked)
     return locked

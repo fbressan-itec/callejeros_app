@@ -416,6 +416,7 @@ erDiagram
 - **Dónde se comenta:** una alerta resuelta conserva sus comentarios como historial, pero no recibe nuevos. Los de una alerta oculta o de un usuario desactivado los leen solo Staff y Admin, y nadie agrega. Los de una noticia que no se ve tampoco se ven, y vuelven con ella.
 - **Editar y borrar comentarios:** solo el autor, sin límite de tiempo. Borrar es baja lógica (`is_active = False`). En una alerta resuelta se puede borrar, pero no editar; en una oculta o de un usuario desactivado nadie edita. Uno oculto por Staff queda como está.
 - **Ocultar comentarios (moderación):** lo hacen Staff o Admin con los de cualquier usuario, con motivo opcional (si no se escribe, se guarda uno genérico). Es final y deja de verse para todos, también para su autor; queda en la lista de moderación.
+- **Avisos de comentarios:** al ocultar un comentario se avisa a su autor, con el motivo; un comentario nuevo en una alerta avisa a quien la publicó, salvo que ya tenga ese aviso sin leer. Los dos llevan la etiqueta `post` y respetan `notify_requests_and_posts`. Los comentarios en noticias y lo que hace uno mismo no avisan.
 - **Restricción en la base:** en `Comment`, exactamente uno de `alert_id` o `news_id` tiene valor (`CHECK`).
 
 ## Índices
