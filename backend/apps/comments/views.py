@@ -15,9 +15,12 @@ from apps.comments.serializers import (
 )
 from apps.comments.services import (
     create_comment,
+    delete_comment,
     get_alert_for_comments_or_404,
     get_news_for_comments_or_404,
+    get_visible_comment_or_404,
     get_visible_comments_queryset,
+    update_comment,
 )
 from apps.core.pagination import StandardPageNumberPagination
 from apps.news.models import News
@@ -35,6 +38,9 @@ ALERT_NOT_FOUND_RESPONSE = OpenApiResponse(
 )
 NEWS_NOT_FOUND_RESPONSE = OpenApiResponse(
     description="Noticia inexistente, dada de baja o de un usuario desactivado."
+)
+COMMENT_NOT_FOUND_RESPONSE = OpenApiResponse(
+    description="Comentario inexistente, borrado, oculto o que no podés ver."
 )
 
 
@@ -143,3 +149,59 @@ class NewsCommentListCreateView(BaseCommentListCreateView):
     )
     def post(self, request: Request, news_id: int) -> Response:
         return self.publish_comment(request, news=get_news_for_comments_or_404(news_id=news_id))
+
+
+class CommentDetailView(APIView):
+    """PATCH/DELETE /api/comments/{id}/ — El autor edita o borra su comentario."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="comments_partial_update",
+        tags=[COMMENTS_TAG],
+        summary="Editar mi comentario",
+        description=(
+            "Cambia el texto, sin límite de tiempo. En una alerta resuelta, oculta o de un "
+            "usuario desactivado no se edita. Permiso: solo el autor."
+        ),
+        request=CommentWriteSerializer,
+        responses={
+            200: CommentSerializer,
+            400: OpenApiResponse(
+                description="Texto vacío o muy largo, o la alerta no admite cambios."
+            ),
+            401: UNAUTHORIZED_RESPONSE,
+            403: OpenApiResponse(description="No es quien escribió el comentario."),
+            404: COMMENT_NOT_FOUND_RESPONSE,
+        },
+    )
+    def patch(self, request: Request, comment_id: int) -> Response:
+        comment = get_visible_comment_or_404(comment_id=comment_id, viewer=request.user)
+        serializer = CommentWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comment = update_comment(
+            comment=comment,
+            actor=request.user,
+            text=serializer.validated_data["text"],
+        )
+        return Response(CommentSerializer(comment).data)
+
+    @extend_schema(
+        operation_id="comments_destroy",
+        tags=[COMMENTS_TAG],
+        summary="Borrar mi comentario",
+        description=(
+            "Baja lógica (`is_active=False`): deja de verse, pero la fila no se borra. También "
+            "se puede en una alerta resuelta. Permiso: solo el autor."
+        ),
+        responses={
+            204: OpenApiResponse(description="Comentario borrado."),
+            401: UNAUTHORIZED_RESPONSE,
+            403: OpenApiResponse(description="No es quien escribió el comentario."),
+            404: COMMENT_NOT_FOUND_RESPONSE,
+        },
+    )
+    def delete(self, request: Request, comment_id: int) -> Response:
+        comment = get_visible_comment_or_404(comment_id=comment_id, viewer=request.user)
+        delete_comment(comment=comment, actor=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
