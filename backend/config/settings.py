@@ -224,6 +224,7 @@ SPECTACULAR_SETTINGS = {
         "AlertSituationEnum": "apps.alerts.serializers.ALERT_SITUATION_CHOICES",
         "AlertSpeciesEnum": "apps.alerts.serializers.ALERT_SPECIES_CHOICES",
         "AlertStatusEnum": "apps.alerts.serializers.ALERT_STATUS_CHOICES",
+        "NewsTagColorEnum": "apps.news.serializers.NEWS_TAG_COLOR_CHOICES",
     },
 }
 
