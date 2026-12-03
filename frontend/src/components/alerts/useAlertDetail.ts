@@ -56,5 +56,14 @@ export function useAlertDetail(alertId: number | null) {
 
   const retry = useCallback(() => setReloadCount((prev) => prev + 1), []);
 
-  return { state, retry };
+  /** Muestra la alerta que devolvió una acción (por ejemplo, ya resuelta) sin volver a pedirla. */
+  const replaceAlert = useCallback(
+    (alert: AlertItem) => {
+      if (requestKey === null) return;
+      setFetched({ key: requestKey, result: { status: "success", alert } });
+    },
+    [requestKey],
+  );
+
+  return { state, retry, replaceAlert };
 }

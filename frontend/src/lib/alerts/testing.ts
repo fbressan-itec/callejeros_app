@@ -1,4 +1,4 @@
-import type { AlertItem } from "@/lib/alerts/types";
+import type { AlertItem, AlertModerationItem } from "@/lib/alerts/types";
 
 /** Alerta de ejemplo para tests; se pisa lo que haga falta. */
 export function buildAlert(overrides: Partial<AlertItem> = {}): AlertItem {
@@ -23,6 +23,22 @@ export function buildAlert(overrides: Partial<AlertItem> = {}): AlertItem {
     created_at: "2026-12-03T12:00:00Z",
     resolved_at: null,
     comments_count: 0,
+    ...overrides,
+  };
+}
+
+/** Alerta del panel de Staff para tests (abierta y visible si no se pisa nada). */
+export function buildModerationAlert(
+  overrides: Partial<AlertModerationItem> = {},
+): AlertModerationItem {
+  return {
+    ...buildAlert(),
+    author_is_active: true,
+    resolved_by: null,
+    is_hidden: false,
+    hidden_by: null,
+    hidden_reason: "",
+    hidden_at: null,
     ...overrides,
   };
 }

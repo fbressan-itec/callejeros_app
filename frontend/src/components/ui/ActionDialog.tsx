@@ -53,14 +53,23 @@ export function ActionDialog({
     };
   }, [autoFocusClose]);
 
+  // Bloquea el scroll del fondo; si ya lo bloqueaba otra ventana (por ejemplo, la ficha de
+  // una alerta), lo deja bloqueado al cerrarse
   useEffect(() => {
-    document.body.classList.add("overflow-hidden");
+    const body = document.body;
+    const wasLocked = body.classList.contains("overflow-hidden");
+    body.classList.add("overflow-hidden");
+    return () => {
+      if (!wasLocked) body.classList.remove("overflow-hidden");
+    };
+  }, []);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !isBusy) onClose();
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.classList.remove("overflow-hidden");
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isBusy, onClose]);

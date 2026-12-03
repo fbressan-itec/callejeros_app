@@ -9,7 +9,7 @@ import { parsePositiveId } from "@/lib/api/ids";
 
 /** Página propia de una alerta: se ve al entrar directo por su enlace. */
 export function AlertDetailView({ rawId }: { rawId: string }) {
-  const { state, retry } = useAlertDetail(parsePositiveId(rawId));
+  const { state, retry, replaceAlert } = useAlertDetail(parsePositiveId(rawId));
   const title = state.status === "success" ? state.alert.title : null;
 
   useEffect(() => {
@@ -29,7 +29,11 @@ export function AlertDetailView({ rawId }: { rawId: string }) {
             {title ?? "Alerta"}
           </h1>
         </div>
-        <AlertDetailContent state={state} onRetry={retry} />
+        <AlertDetailContent
+          state={state}
+          onRetry={retry}
+          onResolved={replaceAlert}
+        />
       </div>
     </main>
   );

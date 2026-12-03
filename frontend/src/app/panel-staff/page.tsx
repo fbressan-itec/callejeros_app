@@ -7,7 +7,7 @@ import { LoadingScreen } from "@/components/ui/LoadingScreen";
 export const metadata: Metadata = {
   title: "Panel de Staff — Callejeros Río Cuarto",
   description:
-    "Revisión de solicitudes de adopción y publicaciones de Callejeros Río Cuarto.",
+    "Revisión de solicitudes de adopción, publicaciones y alertas de Callejeros Río Cuarto.",
 };
 
 const STAFF_ROLES = ["staff", "admin"] as const;

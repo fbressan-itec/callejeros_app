@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AlertPhoto } from "@/components/alerts/AlertPhoto";
+import { AlertResolveSection } from "@/components/alerts/AlertResolveSection";
 import { CopyPhoneButton } from "@/components/alerts/CopyPhoneButton";
 import type { AlertDetailState } from "@/components/alerts/useAlertDetail";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
@@ -11,7 +12,13 @@ import type { AlertItem } from "@/lib/alerts/types";
 const PRIMARY_BUTTON_CLASSES =
   "inline-flex min-h-[44px] items-center justify-center rounded-xl bg-orange-700 px-5 text-sm font-bold text-white transition-all hover:bg-orange-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 active:scale-95 dark:focus-visible:ring-offset-slate-900";
 
-function AlertData({ alert }: { alert: AlertItem }) {
+function AlertData({
+  alert,
+  onResolved,
+}: {
+  alert: AlertItem;
+  onResolved: (alert: AlertItem) => void;
+}) {
   const { contact_phone: phone, published_by: publisher } = alert;
 
   return (
@@ -74,6 +81,8 @@ function AlertData({ alert }: { alert: AlertItem }) {
             </p>
           )}
         </div>
+
+        <AlertResolveSection alert={alert} onResolved={onResolved} />
       </div>
     </>
   );
@@ -82,12 +91,15 @@ function AlertData({ alert }: { alert: AlertItem }) {
 export interface AlertDetailContentProps {
   state: AlertDetailState;
   onRetry: () => void;
+  /** La marcó como resuelta quien la publicó. */
+  onResolved: (alert: AlertItem) => void;
 }
 
 /** Contenido de la ficha con sus estados; lo usan la ventana y la página propia. */
 export function AlertDetailContent({
   state,
   onRetry,
+  onResolved,
 }: AlertDetailContentProps) {
   if (state.status === "loading") {
     return <LoadingScreen message="Cargando alerta..." variant="section" />;
@@ -135,5 +147,5 @@ export function AlertDetailContent({
     );
   }
 
-  return <AlertData alert={state.alert} />;
+  return <AlertData alert={state.alert} onResolved={onResolved} />;
 }
